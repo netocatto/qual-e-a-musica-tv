@@ -153,6 +153,11 @@
   const gente = (tira) => `<ul class="gente">${v.jog.map((j, i) => `<li class="${j.on ? '' : 'off'}">${av(j.n, j.c)}${esc(j.n)}${j.e !== null && v.cfg.formato === 'eq' ? ' · ' + LADO[j.e] : ''}${tira && !j.eu ? `<button class="lin" data-t="${i}">Tirar</button>` : ''}</li>`).join('')}</ul>`;
   const op = (k, val, rot, sub) => `<button type="button" data-c="${k}" data-v="${val}" aria-pressed="${v.cfg[k] === val}">${rot}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const chip = (k, val, rot) => `<button type="button" data-m="${k}" data-v="${val}" aria-pressed="${v.cfg[k].includes(val)}">${rot}</button>`;
+  function quantas() {                                 // quanta música há com o que foi marcado
+    const c = v.cfg, l = A.musicas.filter((m) => (!c.cats.length || c.cats.includes(m.cat)) && (!c.decs.length || c.decs.includes(A.decada(m.ano)))), ar = new Set(l.map((m) => B.norm(m.a))).size;
+    const t = !l.length ? 'Nenhuma música com essas escolhas. Marque mais um estilo ou época.' : l.length < c.rodadas ? `Só ${l.length} ${l.length === 1 ? 'música' : 'músicas'} para ${c.rodadas} rodadas. Marque mais um estilo ou época.` : `${l.length} músicas de ${ar} artistas.` + (ar < c.rodadas ? ' Com tantas rodadas, alguns artistas vão se repetir.' : '');
+    return `<p class="quantas" role="status">${t}</p>`;
+  }
   function telaLobby() {
     const c = v.cfg, rola = window.scrollY, foco = document.activeElement && document.activeElement.id, pq = $('pl') ? $('pl').value : '';
     if (!v.eu.adm) {
@@ -164,7 +169,7 @@
       <div><span class="rot">Estilo</span><div class="dois">${op('estilo', 'botao', 'Botão', 'Quem apertar primeiro responde')}${op('estilo', 'leilao', 'Leilão de tempo', 'Menos segundos, mais pontos')}</div></div>
       <div><span class="rot">O que adivinhar</span><div class="ops">${Object.keys(ALVOS).map((k) => op('alvo', k, ALVOS[k])).join('')}</div></div>
       ${c.alvo === 'filme' ? '' : c.playlist ? `<div><span class="rot">Músicas</span><p>Playlist “${esc(c.playlist.nome)}”</p><div class="ops"><button type="button" data-x="semPl">Voltar para as categorias</button></div></div>`
-        : `<div><span class="rot">Categorias</span><p>Sem marcar nada, entram todas.</p><div class="ops">${Object.keys(A.cats).map((k) => chip('cats', k, A.cats[k])).join('')}</div><div class="ops">${Object.keys(A.decadas).map((k) => chip('decs', k, A.decadas[k])).join('')}</div></div>
+        : `<div><span class="rot">Categorias</span><p>Sem marcar nada, entram todas.</p>${Object.keys(A.grupos).map((g) => `<div class="grupo"><b>${g}</b><button type="button" class="lin" data-g="${g}">${A.grupos[g].every((k) => c.cats.includes(k)) ? 'Desmarcar todas' : 'Marcar todas'}</button></div><div class="ops">${A.grupos[g].map((k) => chip('cats', k, A.cats[k])).join('')}</div>`).join('')}<div class="grupo"><b>Época</b></div><div class="ops">${Object.keys(A.decadas).map((k) => chip('decs', k, A.decadas[k])).join('')}</div>${quantas()}</div>
         <div><label for="pl">Ou use uma playlist do Deezer</label><input id="pl" type="text" autocomplete="off" placeholder="Cole o link ou busque pelo nome"><div class="ops"><button type="button" data-x="busca">Procurar playlist</button></div><div id="plr"></div></div>`}
       <div><span class="rot">Rodadas</span><div class="num"><button type="button" data-r1="-1" aria-label="Menos uma rodada">−</button><output>${c.rodadas}</output><button type="button" data-r1="1" aria-label="Mais uma rodada">+</button></div></div>
       <div><span class="rot">Tempo para responder</span><div class="ops">${[10, 15, 20, 30].map((n) => op('tempo', n, n + ' s')).join('')}</div></div>
@@ -198,6 +203,7 @@
     if (d.a) { if (d.a !== 'equipes') b.disabled = true; confirma = null; acao({ a: d.a }); return; }
     if (d.t) return acao({ a: 'tira', i: +d.t });
     if (d.c) { const val = d.c === 'dicas' ? d.v === 'true' : d.c === 'tempo' ? +d.v : d.v; v.cfg[d.c] = val; telaLobby(); return acao({ a: 'cfg', c: { [d.c]: val } }); }
+    if (d.g) { const g = A.grupos[d.g], l = v.cfg.cats, n = g.every((k) => l.includes(k)) ? l.filter((k) => !g.includes(k)) : l.concat(g.filter((k) => !l.includes(k))); v.cfg.cats = n; telaLobby(); return acao({ a: 'cfg', c: { cats: n } }); }
     if (d.m) { const l = v.cfg[d.m]; v.cfg[d.m] = l.includes(d.v) ? l.filter((x) => x !== d.v) : l.concat(d.v); const n = v.cfg[d.m]; telaLobby(); return acao({ a: 'cfg', c: { [d.m]: n } }); }
     if (d.r1) { v.cfg.rodadas = Math.max(1, Math.min(50, v.cfg.rodadas + +d.r1)); telaLobby(); return acao({ a: 'cfg', c: { rodadas: v.cfg.rodadas } }); }
     if (d.p) { const p = plRes.l[d.p]; plRes = null; return acao({ a: 'cfg', c: { playlist: { id: p.id, nome: p.nome } } }); }

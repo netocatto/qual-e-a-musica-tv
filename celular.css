@@ -55,3 +55,5 @@ input[type=range]{flex:1;min-width:0;height:44px;accent-color:var(--creme);backg
 .capa{width:min(56vw,230px);aspect-ratio:1;border-radius:6px;background:var(--preto) center/cover}
 .pe{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:auto}
 #status:not(:empty){position:sticky;bottom:0;background:var(--preto);padding:12px 16px;text-align:center;font-weight:700}
+
+.grupo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;min-height:44px}.grupo+.ops{margin-top:0}.grupo .lin{width:auto;padding:8px 0}.quantas{margin-top:12px;font-weight:700}

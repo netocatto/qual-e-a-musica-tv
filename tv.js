@@ -179,7 +179,7 @@
     const g = jogo, c = g.cfg, f = g.fase, eq = c.formato === 'eq', A = window.ACERVO;
     $('tela').dataset.fase = f; $('abrir').hidden = true; $('lobby').hidden = f !== 'lobby'; $('fim').hidden = f !== 'fim'; $('jogo').hidden = f === 'lobby' || f === 'fim';
     if (f === 'lobby') {
-      const que = c.alvo === 'filme' ? '' : c.playlist ? 'playlist ' + c.playlist.nome : [c.cats.map((k) => A.cats[k]).join(', ') || 'todos os estilos', c.decs.map((k) => A.decadas[k]).join(', ')].filter(Boolean).join(' · ');
+      const que = c.alvo === 'filme' ? '' : c.playlist ? 'playlist ' + c.playlist.nome : [c.cats.length > 6 ? c.cats.length + ' estilos' : c.cats.map((k) => A.cats[k]).join(', ') || 'todos os estilos', c.decs.map((k) => A.decadas[k]).join(', ')].filter(Boolean).join(' · ');
       $('resumo').innerHTML = g.jog.length ? `<b>${c.estilo === 'botao' ? 'Botão' : 'Leilão de tempo'}</b> · ${esc(window.ALVOS[c.alvo])} · ${eq ? 'duas equipes' : 'cada um por si'} · ${c.rodadas} ${c.rodadas === 1 ? 'rodada' : 'rodadas'}<br>${esc(que)}${g.aviso ? '<br><b>' + esc(g.aviso) + '</b>' : ''}` : 'O primeiro a entrar é o administrador e escolhe como vai ser a partida.';
       const bl = (l) => l.map((j) => pes(j) + (j.uid === g.adm ? ' · administrador' : '') + '</span>').join('');
       $('gente').innerHTML = eq && g.jog.some((j) => j.eq !== null) ? [0, 1].map((e) => `<div class="lado">${LADO[e]}</div>` + bl(g.jog.filter((j) => j.eq === e))).join('') + bl(g.jog.filter((j) => j.eq === null)) : bl(g.jog);

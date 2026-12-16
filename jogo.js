@@ -220,7 +220,7 @@
     }
     guarda() { return { cfg: this.cfg, jog: this.jog.map((j) => Object.assign({}, j, { on: false })), adm: this.adm, rod: this.rod, eqPts: this.eqPts, rep: this.rep, fase: this.fase }; }
     retoma(s) {
-      this.cfg = s.cfg; this.jog = s.jog; this.adm = s.adm; this.eqPts = s.eqPts; this.rep = s.rep;
+      this.cfg = s.cfg; this.cfg.cats = this.cfg.cats.filter((k) => G.ACERVO.cats[k]); this.jog = s.jog; this.adm = s.adm; this.eqPts = s.eqPts; this.rep = s.rep;
       if (s.fase === 'lobby') return;
       if (s.fase === 'fim') { this.rod = s.rod; this.fase = 'fim'; return; }
       this.rod = s.fase === 'revelada' ? s.rod : s.rod - 1; this.fase = 'preparando';
