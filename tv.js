@@ -172,7 +172,7 @@
     else if (f === 'pronta') { t = oq; s = c.estilo === 'botao' ? 'Quem souber, aperta o botão no celular' : 'Quanto menos tempo pedir, mais pontos vale'; }
     else if (f === 'tocando' && c.estilo === 'botao') { t = oq; s = `Vale ${pt(g.vale())} · toque ${g.execs + 1} de 3`; }
     else if (f === 'pausa') { t = 'Vai tocar de novo'; s = 'Ainda dá para apertar o botão'; }
-    else if (f === 'pedindo') { t = `${v.nome}, quantos segundos?`; s = g.min > 1 ? `No mínimo ${g.min} s · vale até ${pt(g.vale(g.min))}` : `1 segundo vale ${pt(g.vale(1))}, 30 segundos vale ${pt(g.vale(30))}`; }
+    else if (f === 'pedindo') { t = `${v.nome}, quantos segundos?`; s = g.min > 1 ? `No mínimo ${g.min} s · vale até ${pt(g.vale(g.min))}` : `1 s vale ${pt(g.vale(1))} · 30 s vale ${pt(g.vale(30))}`; }
     else if (f === 'tocando') { t = oq; s = `${v.nome} pediu ${g.seg} s · vale ${pt(g.vale())}`; }
     else if (f === 'respondendo') { t = `${v.nome} está respondendo`; s = `Vale ${pt(g.vale())}`; }
     else if (f === 'errou') { t = 'Não foi dessa vez'; s = c.estilo === 'botao' ? 'A música volta do começo' : g.fila.length ? 'Passa a vez' : 'Ninguém acertou'; }

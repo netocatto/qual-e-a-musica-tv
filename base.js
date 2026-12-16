@@ -72,13 +72,13 @@
       try { return await dzUma(caminho, par); } catch (e) { if (i >= 2) throw e; await new Promise((r) => setTimeout(r, e.cota ? 2500 : 500)); }
     }
   }
-  const RUIM = /karaok|cover|tribut|instrumental|remix|lullaby|made famous|in the style|8.?bit|playback|sped up|slowed|nightcore|piano version|music box/i;
+  const RUIM = /karaok|cover|tribut|instrumental|remix|lullaby|made famous|in the style|8.?bit|playback|sped up|slowed|nightcore|piano version|music box|medley|pot.?pourri|prel[uú]dio/i;
   const VIVO = /ao vivo|live|acoustic|ac[uú]stic/i;
   // acha no Deezer a melhor versão de um item do acervo
   async function acha(item) {
     const art = norm(item.a), tits = variantes(item.t);
     const serve = (x) => {
-      if (!x.preview || x.readable === false || RUIM.test(x.title) || RUIM.test(x.album && x.album.title)) return 0;
+      if (!x.preview || x.readable === false || /\s\/\s/.test(x.title.replace(/\([^)]*\)|\[[^\]]*\]/g, '')) || RUIM.test(x.title) || RUIM.test(x.album && x.album.title)) return 0;
       const a = norm(x.artist.name), v = variantes(x.title);
       if (!(a.includes(art) || art.includes(a))) return 0;
       const igual = v.some((y) => tits.some((z) => semelhanca(y, z) >= CORTE));

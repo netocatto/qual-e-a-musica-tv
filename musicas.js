@@ -15,7 +15,7 @@ Pão de Mel|Zezé Di Camargo & Luciano|1997
 Pense em Mim|Leandro & Leonardo|1990
 Entre Tapas e Beijos|Leandro & Leonardo|1989
 Temporal de Amor|Leandro & Leonardo|1992
-Não Aprendi Dizer Adeus|Leandro & Leonardo|1991
+Não Aprendi a Dizer Adeus|Leandro & Leonardo|1991
 Estrada da Vida|Milionário & José Rico|1977
 Telefone Mudo|Trio Parada Dura|1983
 As Andorinhas|Trio Parada Dura|1985
@@ -30,7 +30,7 @@ Estoy Enamorado|Donato & Estéfano|1995
 Sinônimos|Zé Ramalho|2004
 Saudade da Minha Terra|Chitãozinho & Xororó|1996
 Cabocla Tereza|Tonico & Tinoco|1960
-Menino da Porteira|Sérgio Reis|1973
+O Menino da Porteira|Sérgio Reis|1973
 Panela Velha|Sérgio Reis|1983
 Ai Se Eu Te Pego|Michel Teló|2011
 Fugidinha|Michel Teló|2010
@@ -135,7 +135,7 @@ Razões e Emoções|NX Zero|2006
 Admirável Chip Novo|Pitty|2003
 Pescador de Ilusões|O Rappa|1996
 Anjos (Pra Quem Tem Fé)|O Rappa|2013
-A Minha Alma|O Rappa|1999
+Minha Alma (A Paz Que Eu Não Quero)|O Rappa|1999
 Onde Você Mora?|Cidade Negra|1994
 A Estrada|Cidade Negra|1998
 Malandragem|Cássia Eller|1994
@@ -143,11 +143,11 @@ O Segundo Sol|Cássia Eller|1999
 Metamorfose Ambulante|Raul Seixas|1973
 Maluco Beleza|Raul Seixas|1977
 Gita|Raul Seixas|1974
-Tente Outra Vez|Raul Seixas|1975
+Cowboy Fora da Lei|Raul Seixas|1987
 Ovelha Negra|Rita Lee|1975
 Lança Perfume|Rita Lee|1980
 Amor e Sexo|Rita Lee|2003
-Descobridor dos Sete Mares|Tim Maia|1983
+O Descobridor dos Sete Mares|Tim Maia|1983
 Não Quero Dinheiro|Tim Maia|1971
 Gostava Tanto de Você|Tim Maia|1973
 Me Dê Motivo|Tim Maia|1983
@@ -200,7 +200,7 @@ Caraca, Muleke!|Thiaguinho|2013
 Ousadia e Alegria|Thiaguinho|2012
 Deixa Acontecer|Grupo Revelação|2002
 Coração Radiante|Grupo Revelação|2002
-Poderosa|Os Travessos|2000
+Sorria Que Eu Estou Te Filmando|Os Travessos|2000
 Camarão Que Dorme a Onda Leva|Zeca Pagodinho|1986
 Lepo Lepo|Psirico|2013
 Festa|Ivete Sangalo|2001
@@ -216,7 +216,7 @@ Prefixo de Verão|Banda Mel|1990
 Baianidade Nagô|Banda Mel|1991
 Praieiro|Jammil e Uma Noites|2000
 Milla|Netinho|1996
-Segura o Tchan|É o Tchan|1995
+Ralando o Tchan|É o Tchan|1997
 Dança da Cordinha|É o Tchan|1996
 Xibom Bombom|As Meninas|1999
 Diga Que Valeu|Chiclete com Banana|1998
@@ -224,7 +224,7 @@ Dançando|Ivete Sangalo|2012
 Dandalunda|Margareth Menezes|2001
 `),
     lista('mpb', `
-Garota de Ipanema|Tom Jobim|1963
+Garota de Ipanema|Vinicius de Moraes|1963
 Águas de Março|Elis Regina|1974
 Como Nossos Pais|Elis Regina|1976
 O Bêbado e a Equilibrista|Elis Regina|1979
@@ -441,12 +441,12 @@ O Rei Leão|The Lion King|Circle of Life|Carmen Twillie|1994
 Moana: Um Mar de Aventuras|Moana|How Far I'll Go|Auli'i Cravalho|2016
 Aladdin||A Whole New World|Peabo Bryson|1992
 Toy Story||You've Got a Friend in Me|Randy Newman|1995
-Viva: A Vida É uma Festa|Coco;Viva|Remember Me (Ernesto de la Cruz)|Benjamin Bratt|2017
+Viva: A Vida É uma Festa|Coco;Viva|Un Poco Loco|Anthony Gonzalez|2017
 A Bela e a Fera|Beauty and the Beast|Beauty and the Beast|Céline Dion|1991
 Guardiões da Galáxia|Guardians of the Galaxy|Hooked on a Feeling|Blue Swede|2014
 007: Operação Skyfall|Skyfall;007;James Bond|Skyfall|Adele|2012
 007: Viva e Deixe Morrer|Live and Let Die;007;James Bond|Live and Let Die|Wings|1973
-Star Wars|Guerra nas Estrelas|Main Title|John Williams|1977
+Star Wars|Guerra nas Estrelas|The Imperial March|John Williams|1977
 Indiana Jones|Os Caçadores da Arca Perdida|Raiders March|John Williams|1981
 Jurassic Park|O Parque dos Dinossauros;Jurassic Park: O Parque dos Dinossauros|Theme from Jurassic Park|John Williams|1993
 Tubarão|Jaws|Main Title (Theme From "Jaws")|John Williams|1975
@@ -460,7 +460,7 @@ Interestelar|Interstellar|Cornfield Chase|Hans Zimmer|2014
 O Poderoso Chefão|The Godfather|Love Theme from The Godfather|Nino Rota|1972
 Três Homens em Conflito|O Bom, o Mau e o Feio;The Good, the Bad and the Ugly|The Good, the Bad and the Ugly|Ennio Morricone|1966
 Carruagens de Fogo|Chariots of Fire|Chariots of Fire|Vangelis|1981
-Missão: Impossível|Mission Impossible|Theme from Mission: Impossible|Adam Clayton|1996
+Missão: Impossível|Mission Impossible|Mission: Impossible|Lalo Schifrin|1996
 Forrest Gump: O Contador de Histórias|Forrest Gump|I'm Forrest... Forrest Gump|Alan Silvestri|1994
 Vingadores|The Avengers;Os Vingadores|The Avengers|Alan Silvestri|2012
 Um Tira da Pesada|Beverly Hills Cop|Axel F|Harold Faltermeyer|1984
