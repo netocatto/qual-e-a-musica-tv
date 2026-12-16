@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qual é a música? TV</title>
+<link rel="icon" href="icone.svg">
+<link rel="stylesheet" href="tv.css?v=1">
+</head>
+<body>
+<main id="tela" data-fase="abrir">
+  <section id="abrir">
+    <h1>Qual é<br>a música?</h1>
+    <div class="abre">
+      <p>Esta tela fica na TV. Os celulares entram pelo QR code.</p>
+      <button id="volta" hidden></button>
+      <button id="nova">Abrir a sala</button>
+      <p id="erro" role="alert"></p>
+    </div>
+    <i class="bola b1"></i><i class="bola b2"></i><i class="bola b3"></i>
+  </section>
+
+  <section id="lobby" hidden>
+    <div class="esq">
+      <h1>Qual é<br>a música?</h1>
+      <p id="resumo"></p>
+      <div id="gente"></div>
+    </div>
+    <aside class="entrada">
+      <div id="qr"></div>
+      <p>Aponte a câmera do celular</p>
+      <p class="ou">ou abra <b id="url"></b><br>e digite o código</p>
+      <strong id="cod"></strong>
+    </aside>
+  </section>
+
+  <section id="jogo" hidden>
+    <header><span id="rod"></span><span id="modo"></span><span id="sala"></span></header>
+    <div class="palco">
+      <div id="pontos" aria-hidden="true"></div>
+      <div id="capa" hidden></div>
+      <h2 id="tit"></h2>
+      <p id="sub"></p>
+      <div id="relogio" hidden><i></i></div>
+    </div>
+    <div id="chat"></div>
+    <footer id="placar"></footer>
+  </section>
+
+  <section id="fim" hidden>
+    <h1 id="venc"></h1>
+    <ol id="rank"></ol>
+    <p>O administrador pode começar outra partida pelo celular.</p>
+  </section>
+  <p id="rede" hidden>Sem internet. Tentando voltar…</p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js?v=1"></script>
+<script src="qrcode.js?v=1"></script>
+<script src="musicas.js?v=1"></script>
+<script src="base.js?v=1"></script>
+<script src="jogo.js?v=1"></script>
+<script src="tv.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conferir o acervo</title>
+<style>body{font:16px/1.5 system-ui;max-width:900px;margin:20px auto;padding:0 16px}li.x{color:#b3261e;font-weight:700}</style>
+<h1>Conferir o acervo no Deezer</h1><p id="p">Começando…</p><h2>Não encontradas</h2><ul id="nao"></ul><h2>Para olhar (nome diferente)</h2><ul id="dif"></ul>
+<script src="musicas.js?v=1"></script><script src="base.js?v=1"></script>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), so = q.get('so'), A = ACERVO, $ = (i) => document.getElementById(i);
+  const l = so === 'filme' ? A.filmes : so ? A.musicas.filter((m) => m.cat === so) : A.musicas.concat(A.filmes);
+  let n = 0, ok = 0; const li = (o, t) => { const e = document.createElement('li'); e.textContent = t; $(o).append(e); };
+  const fila = l.slice();
+  await Promise.all([1, 2, 3, 4].map(async () => { while (fila.length) { const m = fila.shift();
+    try { const r = await Base.acha(m); if (!r) li('nao', [m.f, m.t, m.a].filter(Boolean).join(' | ')); else { ok++; if (m.f || !Base.variantes(r.title).some((v) => Base.variantes(m.t).includes(v)) || /vivo|live/i.test(r.title + r.album.title)) li('dif', [m.f, m.t, m.a].filter(Boolean).join(' | ') + ' => ' + r.title + ' | ' + r.artist.name + ' | ' + r.album.title); } }
+    catch (e) { li('nao', m.t + ' | ' + m.a + ' (erro: ' + e.message + ')'); }
+    $('p').textContent = `${++n} de ${l.length} conferidas, ${ok} encontradas`; await new Promise((r) => setTimeout(r, 450)); } }));
+  $('p').textContent = `Terminado: ${ok} de ${l.length} encontradas`;
+})();
+</script></html>
