@@ -147,7 +147,13 @@
   const av = (j) => `<i class="av" style="background:${j.cor}">${esc([...j.nome][0].toUpperCase())}</i>`;
   const pes = (j, ex) => `<span class="pes ${j.eq === 0 ? 'A' : ''} ${j.on ? '' : 'off'} ${ex || ''}">${av(j)}${esc(j.nome)}`;
   const LADO = ['Lado A', 'Lado B'];
-  $('pontos').innerHTML = '<i></i>'.repeat(30); const bolas = [...$('pontos').children];
+  // relógio analógico: uma volta = 30 s. Claro = até onde o ponteiro pode ir; coral = o que já tocou.
+  const xy = (seg, r) => { const a = seg / 30 * 2 * Math.PI; return `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`; };
+  const fatia = (a, b, r) => b - a <= 0 ? '' : b - a >= 29.99 ? `M0 ${-r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 ${-r}Z` : `M0 0L${xy(a, r)}A${r} ${r} 0 ${b - a > 15 ? 1 : 0} 1 ${xy(b, r)}Z`;
+  $('mostrador').innerHTML = '<circle r="99" fill="#17110f"/><circle r="90" fill="#b98372"/><path id="mZona" fill="#f7ecd8"/><path id="mFoi" fill="#f0917a"/>'
+    + Array.from({ length: 30 }, (_, i) => `<path d="M${xy(i, 88)}L${xy(i, i % 5 ? 82 : 76)}" stroke="#17110f" stroke-width="${i % 5 ? 2 : 4.5}"/>`).join('')
+    + [5, 10, 15, 20, 25, 30].map((n) => { const [x, y] = xy(n, 61).split(' '); return `<text x="${x}" y="${+y + 6}">${n}</text>`; }).join('')
+    + '<path id="mFim" stroke="#c22a1c" stroke-width="6" stroke-linecap="round"/><g id="mPont"><path d="M0 17V-74" stroke="#17110f" stroke-width="5.500" stroke-linecap="round"/></g><circle r="8.500" fill="#17110f"/><circle r="3" fill="#f7ecd8"/>';
   const pt = (n) => n + (n === 1 ? ' ponto' : ' pontos');
   let chatK = -1; const msgs = new Map();
 
@@ -165,7 +171,7 @@
     const v = g.vez && g.j(g.vez), r = g.res, rev = f === 'revelada';
     $('rod').textContent = `Rodada ${g.rod} de ${c.rodadas}`;
     $('modo').textContent = `${c.estilo === 'botao' ? 'Botão' : 'Leilão de tempo'} · ${window.ALVOS[c.alvo]}`;
-    $('pontos').hidden = rev; $('capa').hidden = !rev; if (rev) $('capa').style.backgroundImage = r.capa ? `url("${r.capa}")` : '';
+    $('mostrador').style.display = rev ? 'none' : ''; $('capa').hidden = !rev; if (rev) $('capa').style.backgroundImage = r.capa ? `url("${r.capa}")` : '';
     const oq = { musica: 'Qual é a música?', artista: 'Quem está cantando?', filme: 'De que filme ou série?' }[c.alvo];
     let t = '', s = '';
     if (f === 'preparando') { t = 'Escolhendo a música…'; }
@@ -207,9 +213,12 @@
   function anima() {
     const g = jogo, f = g.fase;
     if (f !== 'lobby' && f !== 'fim' && f !== 'revelada') {
-      const toc = f === 'tocando' && tocando, n = toc ? Math.min(limite, Math.floor(audio.currentTime) + 1) : f === 'respondendo' || f === 'errou' ? Math.min(30, Math.ceil(audio.currentTime)) : 0;
-      const cota = g.cfg.estilo === 'leilao' ? (g.seg || (f === 'pedindo' ? g.min : 0)) : 0, s = n + '|' + cota + '|' + !!toc;
-      if (s !== antesB) { antesB = s; bolas.forEach((b, i) => { b.className = (i < n ? 'foi ' : '') + (toc && i === n - 1 ? 'agora ' : '') + (i < cota ? 'cota' : ''); }); $('pontos').classList.toggle('para', !toc); }
+      const toc = f === 'tocando' && tocando, lei = g.cfg.estilo === 'leilao', t = toc ? Math.min(limite, audio.currentTime) : f === 'respondendo' || f === 'errou' ? Math.min(30, audio.currentTime) : 0;
+      const de = lei && f === 'pedindo' && g.min > 1 ? g.min : 0, ate = lei && f !== 'pedindo' && g.seg ? g.seg : 30, s = t.toFixed(2) + '|' + de + '|' + ate;   // pedindo: claro = o que ainda dá para pedir
+      if (s !== antesB) {
+        antesB = s; $('mPont').setAttribute('transform', `rotate(${(t * 12).toFixed(2)})`); $('mFoi').setAttribute('d', fatia(0, t, 90)); $('mZona').setAttribute('d', fatia(de, ate, 90));
+        const m = de || (ate < 30 ? ate : 0); $('mFim').setAttribute('d', m ? `M0 0L${xy(m, 88)}` : '');
+      }
     }
     if (g.ate) $('relogio').firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, (g.ate - Date.now()) / g.dura))})`;
     requestAnimationFrame(anima);
