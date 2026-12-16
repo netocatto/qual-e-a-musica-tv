@@ -215,7 +215,7 @@
     requestAnimationFrame(anima);
   }
 
-  const s = antiga(); if (s) { $('volta').hidden = false; $('volta').textContent = 'Continuar a sala ' + s.cod; }
+  const s = antiga(); if (s) { $('volta').hidden = false; $('volta').textContent = 'Continuar a sala ' + s.cod; $('nova').textContent = 'Abrir uma sala nova'; }
   $('nova').onclick = () => abre(false); $('volta').onclick = () => abre(true); (s ? $('volta') : $('nova')).focus();
   B.banco().catch(() => { });
 })();

@@ -76,7 +76,7 @@
   }
   function lista() {
     const el = $('lista'); if (!el) return; const q = texto.trim();
-    const l = B.procura(q, pool(), 15);
+    const l = B.procura(q, pool(), 25);
     el.innerHTML = l.map((n) => `<button type="button" data-r="${esc(n)}">${esc(n)}</button>`).join('') + (B.norm(q).length >= 2 ? `<button type="button" class="livre" data-r="${esc(q)}">Responder “${esc(q)}” do jeito que escrevi</button>` : '');
   }
 
