@@ -107,7 +107,8 @@
     pronto = G.__bancoTeste ? G.__bancoTeste() : new Promise((ok, nao) => {
       const fb = G.firebase, par = new URLSearchParams(location.search);
       if (!fb) return nao(new Error('Sem internet para abrir a sala. Confira a conexão.'));
-      const app = fb.apps.length ? fb.app() : fb.initializeApp(G.FIREBASE_CONFIG), auth = fb.auth(app), db = fb.database(app), P = fb.auth.Auth.Persistence;
+      const nome = par.has('aba') ? 'aba' : '[DEFAULT]';   // login separado: a aba de teste não mexe no login da TV
+      const app = fb.apps.find((a) => a.name === nome) || fb.initializeApp(G.FIREBASE_CONFIG, nome), auth = fb.auth(app), db = fb.database(app), P = fb.auth.Auth.Persistence;
       // ?aba=1 trata a aba como outra pessoa (para testar no mesmo computador)
       auth.setPersistence(par.has('aba') ? P.SESSION : P.LOCAL).catch(() => { })
         .then(() => new Promise((r) => { const u = auth.onAuthStateChanged((x) => { u(); r(x); }); }))

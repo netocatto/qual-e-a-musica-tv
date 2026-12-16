@@ -193,14 +193,14 @@ Mineirinho|Só Pra Contrariar|1997
 Telegrama|Exaltasamba|1998
 Me Apaixonei pela Pessoa Errada|Exaltasamba|1998
 Tá Vendo Aquela Lua|Exaltasamba|2010
-Derê|Belo|2000
+Tua Boca|Belo|2000
 Reinventar|Belo|2006
 Temporal|Art Popular|1996
 Caraca, Muleke!|Thiaguinho|2013
 Ousadia e Alegria|Thiaguinho|2012
 Deixa Acontecer|Grupo Revelação|2002
 Coração Radiante|Grupo Revelação|2002
-Sorria Que Eu Estou Te Filmando|Os Travessos|2000
+Meu Querubim|Os Travessos|1998
 Camarão Que Dorme a Onda Leva|Zeca Pagodinho|1986
 Lepo Lepo|Psirico|2013
 Festa|Ivete Sangalo|2001
