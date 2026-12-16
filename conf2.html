@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>0</title><h1 id="p">Começando</h1><p id="nao"></p><p id="ano"></p><p id="dif"></p>
+<script src="musicas.js?v=11"></script><script>const VELHAS=new Set(ACERVO.musicas.map(m=>m.t+'|'+m.a))</script><script src="musicas_nova.js?z=1"></script><script src="base.js?v=11"></script>
+<script>(async()=>{const l=ACERVO.musicas.filter(m=>!VELHAS.has(m.t+'|'+m.a)),q=l.slice(),$=i=>document.getElementById(i);let n=0,ok=0;const p=(o,t)=>{$(o).textContent+=t+' ; '},d=ms=>new Promise(r=>setTimeout(r,ms));
+const ten=async f=>{for(let i=0;;i++)try{return await f()}catch(e){if(i>4)throw e;await d(3000)}};
+await Promise.all([1,2,3,4].map(async()=>{while(q.length){const m=q.shift(),k=m.t+'|'+m.a;try{const r=await ten(()=>Base.acha(m));if(!r)p('nao',k);else{ok++;const f=await ten(()=>Base.faixa(r.id)),y=+(f.release_date||'').slice(0,4);if(y&&y<m.ano)p('ano',k+'|'+m.ano+'>'+y);if(Base.norm(r.artist.name)!==Base.norm(m.a))p('dif',k+' => '+r.title+'|'+r.artist.name)}}catch(e){p('nao','ERRO '+k+' '+e.message)}$('p').textContent=++n+' de '+l.length+' ok '+ok;await d(300)}}));$('p').textContent='TERMINOU '+ok+' de '+l.length})()</script>
