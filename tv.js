@@ -190,7 +190,7 @@
       if (m.sis) { e.el.className = 'sis'; e.el.textContent = m.txt; return; }
       const dir = m.eq === null ? g.jog.findIndex((j) => j.uid === m.uid) % 2 === 1 : m.eq === 1;
       e.el.className = `msg ${dir ? 'dir' : ''} ${m.est || ''}`;
-      e.el.innerHTML = `${av(m)}<div class="corpo"><small>${esc(m.nome)}</small>${m.est === 'digitando' ? '<div class="dig"><i></i><i></i><i></i></div>' : `<div class="txt">${esc(m.txt)}</div>`}${m.est === 'certo' ? `<span class="reac">${V}</span>` : m.est === 'errado' ? `<span class="reac">${X}</span>` : ''}</div>`;
+      e.el.innerHTML = `<div class="corpo"><div class="quem">${av(m)}${esc(m.nome)}</div>${m.est === 'digitando' ? '<div class="dig"><i></i><i></i><i></i></div>' : `<div class="txt">${esc(m.txt)}</div>`}${m.est === 'certo' ? `<span class="reac">${V}</span>` : m.est === 'errado' ? `<span class="reac">${X}</span>` : ''}</div>`;
     });
     if (eq) $('placar').innerHTML = [0, 1].map((e) => `<div class="equipe ${e ? 'B' : 'A'} ${v && v.eq === e ? 'vez' : ''}"><strong>${LADO[e]}</strong><span>${esc(g.jog.filter((j) => j.eq === e).map((j) => j.nome).join(', '))}</span><b>${g.eqPts[e]}</b></div>`).join('');
     else $('placar').innerHTML = g.jog.slice().sort((a, b) => b.pts - a.pts).map((j) => pes(Object.assign({}, j, { eq: null }), j === v ? 'vez' : '') + ` <b>${j.pts}</b></span>`).join('');
