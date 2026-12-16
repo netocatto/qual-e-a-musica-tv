@@ -90,13 +90,13 @@
   let fila = {}, marcado = false; const enviado = {};
   function envia(p, v) {
     fila[p] = v; if (marcado) return; marcado = true;
-    setTimeout(() => { marcado = false; const u = fila; fila = {}; db.update(base() + '/views', u).catch((e) => console.warn('[sala] envio', e && e.message)); });
+    setTimeout(() => { marcado = false; const u = fila; fila = {}; if (saindo) return; db.update(base() + '/views', u).catch((e) => console.warn('[sala] envio', e && e.message)); });
   }
-  let pend = false;
+  let pend = false, saindo = false;
   function mudou() {
-    if (pend) return; pend = true;
+    if (pend || saindo) return; pend = true;
     Promise.resolve().then(() => {
-      pend = false; if (!jogo) return;
+      pend = false; if (!jogo || saindo) return;
       jogo.jog.forEach((j) => manda(j.uid));
       desenha(); B.lembra('sala', JSON.stringify({ cod, uid: db.uid, em: Date.now(), s: jogo.guarda() }));
     });
@@ -122,7 +122,7 @@
         if (!cod) throw new Error('Não consegui criar a sala. Tente de novo.');
       }
     } catch (e) { $('erro').textContent = e.message || 'Não consegui abrir a sala.'; $('nova').disabled = $('volta').disabled = false; return; }
-    jogo = window.__jogo = new window.Jogo({ sorteia, toca, para, som: (n) => SONS[n] && SONS[n](), mudou, acel: ACEL });
+    jogo = window.__jogo = new window.Jogo({ sorteia, toca, para, som: (n) => SONS[n] && SONS[n](), mudou, menu: irMenu, acel: ACEL });
     if (volta) jogo.retoma(antiga().s);
     const site = new URL('./', location.href).href, link = site + '?sala=' + cod;
     const q = window.qrcode(0, 'M'); q.addData(link); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace(/fill="white"/g, 'fill="none"').replace(/fill="black"/g, 'fill="#17110f"');
@@ -215,7 +215,28 @@
     requestAnimationFrame(anima);
   }
 
+  // ------------------------------------------------------------ voltar ao menu de jogos
+  // na sala e no fim fica à vista; durante a partida só aparece ao mexer no controle ou no mouse
+  async function irMenu() {
+    const ir = () => { location.href = new URL('../', location.href).href; };
+    saindo = true; setTimeout(ir, 1500); para(); if (jogo) { jogo.semTempo(); jogo.k++; } B.lembra('sala', null);
+    try { if (db && cod) { await db.cancelOnDisconnect(base() + '/host'); await db.remove(base()); } } catch { }
+    ir();
+  }
+  const bm = $('menu'); let some = null, conf = false;
+  const parado = () => !jogo || jogo.fase === 'lobby' || jogo.fase === 'fim';
+  const mostra = () => { bm.hidden = false; clearTimeout(some); some = setTimeout(() => { some = null; conf = false; bm.textContent = '☰ Menu de jogos'; }, 5000); };
+  setInterval(() => { bm.hidden = !parado() && !some; }, 400);
+  ['mousemove', 'keydown', 'touchstart'].forEach((e) => document.addEventListener(e, mostra));
+  document.addEventListener('keydown', (e) => { if (!/^Arrow/.test(e.key)) return; const l = [$('volta'), $('nova'), bm].filter((x) => !x.disabled && x.offsetParent); const i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + (/Right|Down/.test(e.key) ? 1 : l.length - 1)) % l.length].focus(); });
+  bm.onclick = () => { if (!jogo || !jogo.jog.length || conf) return irMenu(); conf = true; bm.textContent = 'Fechar a sala? Aperte de novo'; mostra(); };
+
   const s = antiga(); if (s) { $('volta').hidden = false; $('volta').textContent = 'Continuar a sala ' + s.cod; $('nova').textContent = 'Abrir uma sala nova'; }
   $('nova').onclick = () => abre(false); $('volta').onclick = () => abre(true); (s ? $('volta') : $('nova')).focus();
+  // vindo do menu de jogos, já abre a sala com o QR code (a não ser que haja uma partida para continuar)
+  if (par.has('abrir') && !s) abre(false);
+  // sem um toque antes, alguns navegadores seguram o som: avisa e libera no primeiro OK ou clique
+  setInterval(() => { $('som').hidden = !jogo || !ctx || ctx.state === 'running'; }, 500);
+  ['keydown', 'pointerdown'].forEach((e) => document.addEventListener(e, () => { if (ctx && ctx.state !== 'running') ctx.resume(); }));
   B.banco().catch(() => { });
 })();

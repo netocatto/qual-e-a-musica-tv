@@ -114,6 +114,7 @@
     if (b) b.onclick = (ev) => { if (ev.detail === 0) b.onpointerdown(ev); };   // teclado
   }
   const sair = () => confirma === 'lobby' ? '<button data-a="lobby">Encerrar mesmo</button><button class="lin" data-x="nao">Continuar jogando</button>' : '<button class="lin" data-x="lobby">Encerrar partida</button>';
+  const btMenu = () => confirma === 'menu' ? '<button data-a="menu">Fechar a sala e ir ao menu</button><button class="lin" data-x="nao">Ficar aqui</button>' : '<button class="lin" data-x="menu">Voltar ao menu de jogos na TV</button>';
   const botaoDica = () => `<button data-a="dica">Pedir dica (vale metade dos pontos)</button>`;
   const relogio = () => v.falta !== null ? '<div class="relogio"><i></i></div>' : '';
 
@@ -158,7 +159,7 @@
       <div><span class="rot">Dicas</span><div class="ops">${op('dicas', true, 'Com dicas')}${op('dicas', false, 'Sem dicas')}</div></div>
       <div><span class="rot">Na sala</span>${gente(true)}${c.formato === 'eq' ? '<div class="ops"><button type="button" data-a="equipes">Sortear equipes</button></div>' : ''}</div>
       ${v.aviso ? `<p class="erro" role="alert">${esc(v.aviso)}</p>` : ''}
-      <button class="pri" data-a="inicia">Começar a partida</button>`;
+      <button class="pri" data-a="inicia">Começar a partida</button>${btMenu()}`;
     if ($('pl')) { $('pl').value = pq; if (foco === 'pl') $('pl').focus(); mostraPl(); }
     window.scrollTo(0, rola);
   }
@@ -176,7 +177,7 @@
   function telaFim() {
     telaK = 'fim'; const eq = v.cfg.formato === 'eq', o = v.jog.slice().sort((a, b) => b.p - a.p), emp = v.eqp[0] === v.eqp[1];
     const t = eq ? (emp ? 'Deu empate!' : LADO[v.eqp[0] > v.eqp[1] ? 0 : 1] + ' venceu!') : !o[0].p ? 'Ninguém pontuou' : o[1] && o[1].p === o[0].p ? 'Deu empate!' : o[0].eu ? 'Você venceu!' : esc(o[0].n) + ' venceu!';
-    app.innerHTML = `<h2>${t}</h2>${eq ? `<p><b>Lado A ${v.eqp[0]} × ${v.eqp[1]} Lado B</b></p>` : ''}<ul class="gente">${o.map((j) => `<li>${av(j.n, j.c)}${esc(j.n)}<b>${j.p}</b></li>`).join('')}</ul>${v.eu.adm ? '<button class="pri" data-a="inicia">Jogar de novo</button><button data-a="lobby">Mudar as regras</button>' : '<p>O administrador pode começar outra partida.</p>'}`;
+    app.innerHTML = `<h2>${t}</h2>${eq ? `<p><b>Lado A ${v.eqp[0]} × ${v.eqp[1]} Lado B</b></p>` : ''}<ul class="gente">${o.map((j) => `<li>${av(j.n, j.c)}${esc(j.n)}<b>${j.p}</b></li>`).join('')}</ul>${v.eu.adm ? '<button class="pri" data-a="inicia">Jogar de novo</button><button data-a="lobby">Mudar as regras</button>' + btMenu() : '<p>O administrador pode começar outra partida.</p>'}`;
   }
 
   app.addEventListener('click', (ev) => {
@@ -191,6 +192,7 @@
     if (d.x === 'busca') return buscaPl();
     if (d.x === 'semPl') return acao({ a: 'cfg', c: { playlist: null } });
     if (d.x === 'lobby') { confirma = 'lobby'; return desenha(); }
+    if (d.x === 'menu') { confirma = 'menu'; return desenha(); }
     if (d.x === 'nao') { confirma = null; return desenha(); }
   });
   app.addEventListener('keydown', (e) => { if (e.target.id === 'pl' && e.key === 'Enter') buscaPl(); });

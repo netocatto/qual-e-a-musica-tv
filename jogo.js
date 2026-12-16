@@ -197,6 +197,7 @@
       if (b.a === 'equipes' && this.fase === 'lobby' && this.cfg.formato === 'eq') { this.sorteiaEquipes(); this.d.som('vez'); return this.d.mudou(); }
       if (b.a === 'inicia') return this.inicia();
       if (b.a === 'lobby') return this.lobby();
+      if (b.a === 'menu') return this.d.menu && this.d.menu();
       if (b.a === 'tira' && this.jog[b.i] && this.jog[b.i].uid !== uid) return this.tira(this.jog[b.i].uid);
       if (b.k !== this.k) return;
       if (b.a === 'pula' && this.m && this.fase !== 'revelada' && this.emJogo()) return this.revela(null);

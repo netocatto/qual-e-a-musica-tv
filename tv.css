@@ -21,7 +21,7 @@ button:focus-visible{outline:.5rem solid #fff;outline-offset:.4rem}
 .bola{position:absolute;border-radius:50%;background:var(--creme)}
 .b1{width:17rem;height:17rem;right:2rem;bottom:1rem}.b2{width:8.5rem;height:8.5rem;right:21rem;bottom:1rem;background:var(--preto)}.b3{width:4.2rem;height:4.2rem;right:31.5rem;bottom:1rem}
 
-#lobby{display:grid;grid-template-columns:1fr 31rem;gap:4rem}
+#lobby{display:grid;grid-template-columns:1fr 27rem;gap:4rem}
 .esq{display:flex;flex-direction:column;min-width:0}
 #resumo{margin-top:2.4rem;font-size:2.1rem;max-width:52rem}
 #resumo b{font-weight:800}
@@ -31,9 +31,9 @@ button:focus-visible{outline:.5rem solid #fff;outline-offset:.4rem}
 .pes.A{background:var(--creme);color:var(--preto)}
 .pes.off{opacity:.45}
 .av{display:grid;place-items:center;flex:none;width:3.4rem;height:3.4rem;border-radius:50%;color:var(--preto);font-weight:900;font-size:1.8rem}
-.entrada{background:var(--creme);color:var(--preto);border-radius:2rem;padding:2rem;text-align:center;align-self:center;font-size:1.9rem;font-weight:700}
+.entrada{background:var(--creme);color:var(--preto);border-radius:2rem;padding:1.8rem;text-align:center;align-self:start;font-size:1.75rem;font-weight:700}
 #qr{margin-bottom:1.4rem}#qr svg{display:block;width:100%;height:auto}
-.entrada .ou{font-weight:500;font-size:1.5rem;margin-top:.6rem;overflow-wrap:anywhere}
+.entrada .ou{font-weight:500;font-size:1.35rem;margin-top:.6rem;overflow-wrap:anywhere}
 #cod{display:block;font-size:7rem;line-height:1;font-weight:900;font-stretch:80%;letter-spacing:.06em;color:var(--verm);margin-top:.4rem}
 
 #jogo{display:grid;grid-template:auto 1fr auto/41rem 1fr;column-gap:4rem;row-gap:1.6rem}
@@ -92,6 +92,10 @@ button:focus-visible{outline:.5rem solid #fff;outline-offset:.4rem}
 #rank li{display:flex;align-items:center;gap:1.2rem;background:var(--preto);border-radius:9rem;padding:.6rem 2rem .6rem .6rem;font-size:2.2rem;font-weight:700}
 #rank li:first-child{background:var(--creme);color:var(--preto);font-size:3rem}
 #rank b{margin-left:auto;font-weight:900}
+#menu{position:absolute;right:3.4rem;bottom:2.2rem;z-index:5;font-size:1.6rem;font-weight:700;padding:1rem 1.8rem}
+#tela[data-fase=abrir] #menu{bottom:auto;top:2.6rem}
+#menu:focus{outline:.35rem solid #fff;outline-offset:.3rem}
+#som{position:absolute;left:50%;top:1rem;translate:-50%;z-index:6;background:var(--creme);color:var(--preto);font-size:1.9rem;padding:1rem 2.2rem}
 #rede{position:absolute;left:50%;bottom:1.2rem;translate:-50%;background:var(--preto);padding:.8rem 2rem;border-radius:9rem;font-weight:700}
 
 @keyframes entra{from{transform:scale(.4);opacity:0}}
