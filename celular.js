@@ -56,29 +56,40 @@
   // ------------------------------------------------------------ nomes para a lista de respostas
   function pool() {
     const a = v.cfg.alvo; if (a === 'filme') return A.nomesFilmes;
-    const n = (x) => ({ n: a === 'artista' ? x.a : x.t });
-    return A.musicas.map(n).concat(poolPl.l.map(n), extras);
+    if (fixos.a !== a || fixos.l !== poolPl.l) { const n = (x) => ({ n: a === 'artista' ? x.a : x.t, p: 1e9 }); fixos = { a, l: poolPl.l, v: A.musicas.map(n).concat(poolPl.l.map(n)) }; }
+    return fixos.v.concat(extras);
   }
   function carregaPlaylist() {
     const p = v.cfg.playlist; if (!p || poolPl.id === p.id) return; poolPl = { id: p.id, l: [] };
     B.playlist(p.id).then((l) => { if (poolPl.id === p.id) poolPl.l = l; }).catch(() => { poolPl.id = null; });
   }
-  let tb = null, pedido = 0;
-  function buscaFora() {                               // completa a lista com o catálogo do Deezer
-    clearTimeout(tb); const q = texto.trim(), al = v.cfg.alvo; if (al === 'filme' || B.norm(q).length < 3) return;
+  // A lista só muda de ordem quando a pessoa digita. O que chega depois do Deezer entra embaixo, sem mexer no que já está na tela.
+  let tb = null, pedido = 0, naTela = [], dedo = false, espera = null, fixos = {}; const achados = {};
+  function buscaFora() {
+    clearTimeout(tb); const n = ++pedido, q = B.norm(texto), al = v.cfg.alvo, ch = al + '|' + q; buscando(false); if (al === 'filme' || q.length < 3 || achados[ch]) return;
+    buscando(true);
     tb = setTimeout(async () => {
-      const n = ++pedido;
+      let l = [];
       try {
-        const r = await B.dz(al === 'artista' ? 'search/artist' : 'search/track', { q, limit: 40 }); if (n !== pedido) return;
-        extras = extras.concat((r.data || []).map((x) => ({ n: al === 'artista' ? x.name : B.limpaTitulo(x.title_short || x.title) }))).slice(-400); lista();
+        const r = await B.dz(al === 'artista' ? 'search/artist' : 'search/track', { q: texto.trim(), limit: 40 });
+        l = (r.data || []).map((x) => al === 'artista' ? { n: x.name, p: x.nb_fan || 0, ok: x.nb_fan === undefined || x.nb_fan >= 300 } : { n: B.limpaTitulo(x.title_short || x.title), p: x.rank || 0, ok: !/\s\/\s/.test(x.title) && !B.RUIM.test(x.title + ' ' + (x.artist && x.artist.name)) && (x.rank === undefined || x.rank >= 50000) })
+          .filter((x) => x.ok && x.n && !B.RUIM.test(x.n)); achados[ch] = 1;
       } catch { }
-    }, 280);
+      extras = extras.concat(l).slice(-600); if (n !== pedido) return;
+      buscando(false); if (dedo) espera = completa; else completa();
+    }, 250);
   }
-  function lista() {
-    const el = $('lista'); if (!el) return; const q = texto.trim();
-    const l = B.procura(q, pool(), 25);
-    el.innerHTML = l.map((n) => `<button type="button" data-r="${esc(n)}">${esc(n)}</button>`).join('') + (B.norm(q).length >= 2 ? `<button type="button" class="livre" data-r="${esc(q)}">Responder “${esc(q)}” do jeito que escrevi</button>` : '');
+  const buscando = (s) => { const e = $('bus'); if (e) e.textContent = s ? 'Procurando mais opções…' : B.norm(texto).length >= 3 && !naTela.length ? 'Nada parecido. Confira a escrita ou toque em Enviar assim.' : ''; };
+  const opcao = (x) => `<button type="button" data-r="${esc(x.n)}">${esc(x.n)}</button>`;
+  function lista() {                                   // a pessoa digitou: monta de novo
+    const el = $('lista'); if (!el) return; naTela = B.procura(texto, pool()); el.innerHTML = naTela.map(opcao).join(''); $('env').disabled = B.norm(texto).length < 2; $('env').dataset.r = texto.trim();
   }
+  function completa() {                                // chegou resultado novo: só acrescenta no fim
+    const el = $('lista'); if (!el) return; const ja = new Set(naTela.map((x) => x.r)), l = B.procura(texto, pool()).filter((x) => !ja.has(x.r)).slice(0, Math.max(3, 10 - naTela.length));
+    naTela = naTela.concat(l); el.insertAdjacentHTML('beforeend', l.map(opcao).join('')); buscando(false);
+  }
+  const soltou = () => { dedo = false; const f = espera; espera = null; if (f) setTimeout(() => { if (!dedo) f(); }, 60); };
+  ['pointerup', 'pointercancel'].forEach((e) => document.addEventListener(e, soltou));
 
   // ------------------------------------------------------------ telas
   function novo(antes) {
@@ -122,11 +133,12 @@
     const al = v.cfg.alvo, t = { musica: 'Qual é a música?', artista: 'Quem está cantando?', filme: 'Qual filme ou série?' }[al];
     if (telaK !== 'resp') {
       telaK = 'resp';
-      app.innerHTML = `<h2>${t}</h2><div id="rl"></div><input id="r" type="text" aria-label="Sua resposta" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Digite 3 letras e escolha"><div id="dk"></div><div id="lista"></div>`;
-      $('r').value = texto; $('r').oninput = () => { texto = $('r').value; lista(); buscaFora(); };
-      lista(); $('r').focus();
+      app.innerHTML = `<h2>${t}</h2><div id="rl"></div><div class="lin-r"><input id="r" type="text" aria-label="Sua resposta" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Digite 3 letras e escolha"><button type="button" id="env" disabled>Enviar assim</button></div><div id="dk"></div><div id="lista"></div><p id="bus" role="status"></p>`;
+      $('r').value = texto; $('r').oninput = () => { if ($('r').value === texto) return; texto = $('r').value; lista(); buscaFora(); };   // o teclado do Android repete o aviso ao fechar
+      $('lista').onpointerdown = () => { dedo = true; }; $('lista').onmousedown = (ev) => ev.preventDefault();      // tocar numa opção não fecha o teclado, que mudaria tudo de lugar
+      lista(); buscaFora(); $('r').focus();
     }
-    $('rl').innerHTML = relogio(); $('dk').innerHTML = v.dica ? botaoDica() : '';
+    $('rl').innerHTML = relogio(); const dk = v.dica ? botaoDica() : ''; if ($('dk').dataset.h !== dk) { $('dk').dataset.h = dk; $('dk').innerHTML = dk; }
   }
   function telaPede() {
     telaK = 'pede'; if (seg === null || seg < v.min) seg = Math.max(v.min, seg || 0) || 1;
@@ -177,12 +189,12 @@
   function telaFim() {
     telaK = 'fim'; const eq = v.cfg.formato === 'eq', o = v.jog.slice().sort((a, b) => b.p - a.p), emp = v.eqp[0] === v.eqp[1];
     const t = eq ? (emp ? 'Deu empate!' : LADO[v.eqp[0] > v.eqp[1] ? 0 : 1] + ' venceu!') : !o[0].p ? 'Ninguém pontuou' : o[1] && o[1].p === o[0].p ? 'Deu empate!' : o[0].eu ? 'Você venceu!' : esc(o[0].n) + ' venceu!';
-    app.innerHTML = `<h2>${t}</h2>${eq ? `<p><b>Lado A ${v.eqp[0]} × ${v.eqp[1]} Lado B</b></p>` : ''}<ul class="gente">${o.map((j) => `<li>${av(j.n, j.c)}${esc(j.n)}<b>${j.p}</b></li>`).join('')}</ul>${v.eu.adm ? '<button class="pri" data-a="inicia">Jogar de novo</button><button data-a="lobby">Mudar as regras</button>' + btMenu() : '<p>O administrador pode começar outra partida.</p>'}`;
+    app.innerHTML = `<h2>${t}</h2>${v.aviso ? `<p class="erro" role="alert">${esc(v.aviso)}</p>` : ''}${eq ? `<p><b>Lado A ${v.eqp[0]} × ${v.eqp[1]} Lado B</b></p>` : ''}<ul class="gente">${o.map((j) => `<li>${av(j.n, j.c)}${esc(j.n)}<b>${j.p}</b></li>`).join('')}</ul>${v.eu.adm ? '<button class="pri" data-a="inicia">Jogar de novo</button><button data-a="lobby">Mudar as regras</button>' + btMenu() : '<p>O administrador pode começar outra partida.</p>'}`;
   }
 
   app.addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b || !v) return; const d = b.dataset;
-    if (d.r !== undefined && b.closest('#lista')) { enviando = d.r; acao({ a: 'resp', v: d.r }); const k = v.k; desenha(); setTimeout(() => { if (enviando === d.r && v && v.k === k && v.vez && v.vez.eu) { enviando = null; desenha(); } }, 3000); return; }
+    if (d.r !== undefined && (b.closest('#lista') || b.id === 'env')) { enviando = d.r; acao({ a: 'resp', v: d.r }); const k = v.k; desenha(); setTimeout(() => { if (enviando === d.r && v && v.k === k && v.vez && v.vez.eu) { enviando = null; desenha(); } }, 3000); return; }
     if (d.a) { if (d.a !== 'equipes') b.disabled = true; confirma = null; acao({ a: d.a }); return; }
     if (d.t) return acao({ a: 'tira', i: +d.t });
     if (d.c) { const val = d.c === 'dicas' ? d.v === 'true' : d.c === 'tempo' ? +d.v : d.v; v.cfg[d.c] = val; telaLobby(); return acao({ a: 'cfg', c: { [d.c]: val } }); }

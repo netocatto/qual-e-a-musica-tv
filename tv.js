@@ -46,10 +46,12 @@
   };
 
   // ------------------------------------------------------------ escolha das músicas
-  // lembra as últimas tocadas para não repetir em outra partida
+  // usadas: o que já tocou nesta TV, em qualquer dia (evita enquanto houver música nova).
+  // sessao: o que já tocou nesta sala, que não volta de jeito nenhum, e quantas vezes cada artista apareceu nesta partida.
   let usadas = []; try { usadas = JSON.parse(B.lembra('usadas')) || []; } catch { }
-  const marca = (id) => { usadas = usadas.filter((x) => x !== id).concat(id).slice(-400); B.lembra('usadas', JSON.stringify(usadas)); };
-  const chave = (x) => x.id ? 'd' + x.id : B.norm((x.f || '') + x.t + '|' + x.a);
+  let sessao = { cod: '', t: [], f: [], art: {} }; try { const s = JSON.parse(B.lembra('sessao')); if (s && s.art) sessao = s; } catch { }
+  const titulo = (t) => B.raiz(t), chave = (x) => titulo(x.t), quem = (a) => B.norm(a);
+  const marca = (k) => { usadas = usadas.filter((x) => x !== k).concat(k).slice(-600); B.lembra('usadas', JSON.stringify(usadas)); };
   const listas = {};
   async function candidatas(cfg) {
     const A = window.ACERVO;
@@ -61,26 +63,42 @@
     }
     return A.musicas.filter((m) => (!cfg.cats.length || cfg.cats.includes(m.cat)) && (!cfg.decs.length || cfg.decs.includes(A.decada(m.ano))));
   }
-  async function sorteia(cfg) {
-    const todas = await candidatas(cfg); if (!todas.length) return null;
+  const acabou = () => Object.assign(new Error('Acabaram as músicas novas dessas escolhas nesta sala. Escolha outros estilos ou épocas.'), { fim: true });
+  async function sorteia(cfg, nova) {
+    if (sessao.cod !== cod) sessao = { cod, t: [], f: [], art: {} }; if (nova) sessao.art = {};
+    const todas = await candidatas(cfg), filme = cfg.alvo === 'filme'; if (!todas.length) return null;
+    const vez = (nomes) => Math.max(0, ...nomes.map((a) => sessao.art[quem(a)] || 0)), fora = new Set(), adiada = [];
     let erro = null;
-    for (let i = 0; i < 8; i++) {
-      let livres = todas.filter((x) => !usadas.includes(chave(x)));
-      if (!livres.length) { const ks = new Set(todas.map(chave)), novas = new Set(usadas.filter((k) => ks.has(k)).slice(-Math.floor(todas.length / 2))); usadas = usadas.filter((k) => !ks.has(k) || novas.has(k)); livres = todas.filter((x) => !novas.has(chave(x))); }
-      const x = livres[Math.floor(Math.random() * livres.length)]; marca(chave(x));
+    const pronta = (o) => {
+      const l = [...new Set(o.nomes.map(quem))]; l.forEach((a) => { sessao.art[a] = (sessao.art[a] || 0) + 1; });
+      sessao.t = [...new Set(sessao.t.concat(o.titulos.map(titulo)))]; if (o.m.filme) sessao.f.push(B.norm(o.m.filme)); B.lembra('sessao', JSON.stringify(sessao)); marca(chave(o.x)); return o.m;
+    };
+    for (let i = 0; i < 14; i++) {
+      const livres = todas.filter((x) => !fora.has(x) && !sessao.t.includes(chave(x)) && !(filme && sessao.f.includes(B.norm(x.f))));
+      if (!livres.length) break;
+      // primeiro quem ainda não apareceu na partida; entre esses, o que nunca tocou nesta TV; se tudo já tocou um dia, o mais antigo
+      const men = Math.min(...livres.map((x) => vez([x.a]))); if (adiada.length && men >= adiada[0].n) break;
+      let l = livres.filter((x) => vez([x.a]) === men); const novas = l.filter((x) => !usadas.includes(chave(x)));
+      if (novas.length) l = novas; else l = l.sort((a, b) => usadas.indexOf(chave(a)) - usadas.indexOf(chave(b))).slice(0, Math.ceil(l.length / 3));
+      // sorteia o artista e depois a música, para quem tem muitas músicas não aparecer mais que os outros
+      const arts = [...new Set(l.map((x) => quem(x.a)))], a = arts[Math.floor(Math.random() * arts.length)]; l = l.filter((x) => quem(x.a) === a);
+      const x = l[Math.floor(Math.random() * l.length)]; fora.add(x);
       try {
         let id = x.id; if (!id) { const r = await B.acha(x); if (!r) { console.warn('não achei no Deezer:', x.t, x.a); continue; } id = r.id; }
         const f = await B.faixa(id); if (!f.preview) continue;
-        await carrega(f.preview);
         const artistas = [...new Set([f.artist.name, x.a].concat((f.contributors || []).map((c) => c.name)).filter(Boolean))];
-        const titulo = x.id ? B.limpaTitulo(f.title_short || f.title) : x.t;
-        return {
-          titulo, artista: x.id ? f.artist.name : x.a, filme: cfg.alvo === 'filme' ? x.f : null,
+        const tit = x.id ? B.limpaTitulo(f.title_short || f.title) : x.t; if (sessao.t.includes(titulo(tit))) continue;
+        const o = { x, nomes: artistas, titulos: [x.t, tit], url: f.preview, n: vez(artistas), m: {
+          titulo: tit, artista: x.id ? f.artist.name : x.a, filme: filme ? x.f : null,
           ano: x.ano || +(f.release_date || '').slice(0, 4) || null, anoAlbum: !x.ano, capa: f.album && (f.album.cover_big || f.album.cover_medium) || null,
-          aceitos: cfg.alvo === 'filme' ? [x.f].concat(x.al) : cfg.alvo === 'artista' ? [x.a].concat(artistas) : [titulo, f.title],
-        };
+          aceitos: filme ? [x.f].concat(x.al) : cfg.alvo === 'artista' ? [x.a].concat(artistas) : [tit, f.title],
+        } };
+        if (o.n > men) { adiada.push(o); adiada.sort((p, q) => p.n - q.n); continue; }                  // participação de quem já apareceu: só se não houver outra
+        await carrega(o.url); return pronta(o);
       } catch (e) { erro = e; console.warn('música pulada:', x.t, e && e.message); }
     }
+    for (const o of adiada) try { await carrega(o.url); return pronta(o); } catch (e) { erro = e; }
+    if (!todas.some((x) => !fora.has(x) && !sessao.t.includes(chave(x)) && !(filme && sessao.f.includes(B.norm(x.f)))) && !erro) throw acabou();
     throw erro || new Error('Não consegui encontrar essas músicas no Deezer.');
   }
 

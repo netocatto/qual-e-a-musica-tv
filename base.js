@@ -26,31 +26,40 @@
   const CORTE = 0.9;
   // resposta inteira contra os nomes aceitos
   const acertou = (txt, aceitos) => variantes(txt).some((v) => aceitos.some((a) => variantes(a).some((b) => semelhanca(v, b) >= CORTE)));
-  // o que foi digitado até agora contra o nome (a partir do começo de qualquer palavra)
-  function parcial(q, nome) {
-    if (!q) return 0;
-    if (nome === q) return 2;
+  // quanto o que foi digitado combina com um nome já normalizado: 5 igual, 4 começa assim, 3 uma palavra do meio começa assim,
+  // 2 tem todas as palavras digitadas ("chitao xororo"), 1 parecido (tolera um erro de digitação), 0 nada a ver
+  const LIGA = /^(e|de|da|do|the|a|o|os|as|and|y)$/;
+  function nivel(q, nome) {
+    if (!q || !nome) return 0;
+    if (nome === q) return 5;
     if (q.length < 3) return 0;
-    if (nome.startsWith(q)) return 1.5;
-    if ((' ' + nome).includes(' ' + q)) return 1;
+    if (nome.startsWith(q)) return 4;
+    if ((' ' + nome).includes(' ' + q)) return 3;
+    const junto = q.replace(/ /g, ''); if (junto.length >= 4 && nome.replace(/ /g, '').startsWith(junto)) return 3;
+    const pal = q.split(' ').filter((p) => !LIGA.test(p)), no = nome.split(' ');
+    if (pal.length > 1 && pal.every((p) => { const i = no.findIndex((x) => x.startsWith(p)); if (i < 0) return false; no.splice(i, 1); return true; })) return 2;
     if (q.length < 5) return 0;
-    let m = 0;
     for (let i = 0; i < nome.length; i++) {
       if (i && nome[i - 1] !== ' ') continue;
-      for (let d = -1; d <= 1; d++) { const p = nome.substr(i, q.length + d); if (p.length >= q.length - 1) m = Math.max(m, 1 - lev(q, p) / q.length); }
+      for (let d = -1; d <= 1; d++) { const p = nome.substr(i, q.length + d); if (p.length >= q.length - 1 && lev(q, p) <= 1) return 1; }
     }
-    return m;
+    return 0;
   }
-  // itens: [{n: nome mostrado, al: [outros nomes]}]. Mostra quem tem 90%; se não houver, tolera um erro de digitação
-  function procura(txt, itens, max) {
-    const q = norm(txt), vistos = new Set(), bons = [], quase = [];
-    if (!q) return [];
+  // "Evidências" e "Evidências (Ao Vivo)" são a mesma opção
+  const raiz = (n) => { const v = variantes(n); return v.reduce((a, b) => b.length < a.length ? b : a, v[0] || ''); };
+  // itens: [{n: nome mostrado, al: [outros nomes], p: popularidade}]. Quanto mais perto de um nome, menos opções sobram.
+  function procura(txt, itens) {
+    const q = norm(txt), por = new Map(); if (!q) return [];
     for (const it of itens) {
-      const ch = norm(it.n); if (!ch || vistos.has(ch)) continue; vistos.add(ch);
-      const p = Math.max(parcial(q, ch), ...(it.al || []).map((a) => parcial(q, norm(a))));
-      if (p >= CORTE) bons.push({ n: it.n, p: p >= 1.5 ? 2 : 1 }); else if (q.length >= 5 && p >= 1 - 1.01 / q.length) quase.push({ n: it.n, p: 0 });
+      const no = it.no || (it.no = [norm(it.n)].concat((it.al || []).map(norm))), nv = Math.max(...no.map((a) => nivel(q, a))); if (!nv) continue;
+      const r = it.r || (it.r = raiz(it.n)), a = por.get(r), x = { n: it.n, r, nv, p: it.p || 0 };
+      if (!a || nv > a.nv || (nv === a.nv && x.p > a.p)) por.set(r, x);
     }
-    return (bons.length ? bons : quase).sort((a, b) => b.p - a.p || a.n.localeCompare(b.n, 'pt')).slice(0, max || 20).map((x) => x.n);
+    let l = [...por.values()], max = 10; const top = Math.max(0, ...l.map((x) => x.nv));
+    if (top >= 2) l = l.filter((x) => x.nv >= 2);                                // há opções boas: some com as só parecidas
+    if (top >= 4 && q.length >= 6) { l = l.filter((x) => x.nv >= 3); max = 8; }   // já dá para reconhecer o nome
+    if (top === 5) { l = l.filter((x) => x.nv >= 4); max = 5; }                    // digitou o nome inteiro
+    return l.sort((a, b) => b.nv - a.nv || b.p - a.p || a.n.length - b.n.length).slice(0, max);
   }
   const limpaTitulo = (t) => { const s = String(t).replace(/\s*[([](ao vivo|live|acoustic|acústico|remaster|feat|ft\.|part|mono|stereo|radio|single|album|versão|deluxe|from|theme from|bonus|\d{4})[^)\]]*[)\]]/gi, '').replace(/\s[-–]\s.*(remaster|live|ao vivo|mix|edit|version|versão).*$/i, '').trim(); return s || t; };
 
@@ -131,5 +140,5 @@
 
   const lembra = (k, v) => { try { if (v === undefined) return localStorage.getItem('qm_' + k); if (v === null) localStorage.removeItem('qm_' + k); else localStorage.setItem('qm_' + k, v); } catch { } return null; };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  G.Base = { norm, variantes, semelhanca, acertou, procura, limpaTitulo, dz, acha, faixa, playlist, idPlaylist, banco, lembra, esc };
+  G.Base = { norm, variantes, raiz, semelhanca, acertou, procura, RUIM, limpaTitulo, dz, acha, faixa, playlist, idPlaylist, banco, lembra, esc };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -92,8 +92,9 @@
       this.semTempo(); this.d.para();
       if (this.rod >= this.cfg.rodadas) return this.acaba();
       this.rod++; this.zera(); const k = ++this.k; this.vai('preparando');
-      let m = null; try { m = await this.d.sorteia(this.cfg); } catch (e) { this._erro = e && e.message; }
+      let m = null, fim = false; try { m = await this.d.sorteia(this.cfg, this.rod === 1); } catch (e) { this._erro = e && e.message; fim = !!(e && e.fim); }
       if (k !== this.k) return;
+      if (!m && fim && this.rod > 1) { this.aviso = this._erro; this._erro = ''; this.rod--; return this.acaba(); }       // acabaram as músicas no meio: vale o placar
       if (!m) { const e = this._erro || 'Não encontrei músicas com essas escolhas.'; this._erro = ''; this.lobby(); this.aviso = e; return this.d.mudou(); }
       this.m = m; this.vai('pronta'); this.d.som('pronta');
       this.espera(T.pronta, () => { if (this.cfg.estilo === 'botao') this.tocaBotao(); else { this.fila = this.montaFila(); this.passaVez(); } });

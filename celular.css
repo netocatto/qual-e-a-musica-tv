@@ -44,7 +44,9 @@ button:disabled{opacity:.45}
 .relogio i{display:block;height:100%;background:var(--creme);transform-origin:left}
 #lista{display:grid;gap:7px}
 #lista button{border-radius:14px;text-align:left;font-size:19px;padding:13px 16px}
-#lista .livre{background:var(--escuro);color:var(--creme);font-size:16px}
+.lin-r{display:flex;gap:8px}.lin-r input{flex:1;min-width:0}
+#env{flex:none;width:auto;padding:0 14px;border-radius:14px;background:var(--escuro);color:var(--creme);font-size:16px;line-height:1.15;max-width:96px}#env:disabled{opacity:.45}
+#bus{min-height:24px;font-size:16px;text-align:center}
 .segs{font-size:120px;line-height:.9;font-weight:900;font-stretch:78%}
 .segs small{font-size:30px}
 .ajusta{display:flex;align-items:center;gap:12px;width:100%}
