@@ -104,7 +104,6 @@
   }
 
   // ------------------------------------------------------------ sala
-  const novoCodigo = () => { const A = 'ABCDEFGHJKMNPQRTUVWXYZ', N = '23456789', r = (x) => x[Math.floor(Math.random() * x.length)]; return 'M' + r(A) + r(A) + r(N); };   // M de música: a página /entrar usa a primeira letra para saber o jogo
   const base = () => 'salas/' + cod;
   let fila = {}, marcado = false; const enviado = {};
   function envia(p, v) {
@@ -124,7 +123,7 @@
     const v = jogo.ve(uid), semT = JSON.stringify(Object.assign({}, v, { falta: v.falta ? Math.round(v.falta / 1500) : v.falta }));
     if (!forca && enviado[uid] === semT) return; enviado[uid] = semT; v.n = Date.now(); envia(uid + '/s', JSON.stringify(v));
   }
-  function antiga() { let s = null; try { s = JSON.parse(B.lembra('sala')); } catch { } return s && s.cod && s.cod[0] === 'M' && Date.now() - s.em < 3 * 3600e3 ? s : null; }
+  function antiga() { let s = null; try { s = JSON.parse(B.lembra('sala')); } catch { } return s && s.cod && s.cod === 'M' + window.Sessao.tv() && Date.now() - s.em < 3 * 3600e3 ? s : null; }
 
   async function abre(volta) {
     $('erro').textContent = 'Abrindo a sala…'; $('nova').disabled = $('volta').disabled = true;
@@ -132,21 +131,15 @@
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
       db = await B.banco(); const s = antiga();
       if (volta && s && s.uid === db.uid) { const h = await db.get('salas/' + s.cod + '/host'); if (h && h.uid === db.uid) cod = s.cod; }
-      if (!cod) {
-        volta = false; if (s && s.uid === db.uid) db.remove('salas/' + s.cod).catch(() => { });
-        for (let i = 0; i < 25 && !cod; i++) {
-          const c = novoCodigo();
-          try { if (await db.get('salas/' + c + '/host').catch(() => null)) continue; await db.set('salas/' + c + '/host', { uid: db.uid, criado: db.TS, online: true }); cod = c; } catch (e) { if (i > 4) throw e; }
-        }
-        if (!cod) throw new Error('Não consegui criar a sala. Tente de novo.');
-      }
+      if (!cod) volta = false;
+      cod = await window.Sessao.abre(db, 'M', !volta);      // o código é o da sessão, igual em todos os jogos
     } catch (e) { $('erro').textContent = e.message || 'Não consegui abrir a sala.'; $('nova').disabled = $('volta').disabled = false; return; }
-    jogo = window.__jogo = new window.Jogo({ sorteia, toca, para, som: (n) => SONS[n] && SONS[n](), mudou, menu: irMenu, acel: ACEL });
+    jogo = window.__jogo = new window.Jogo({ sorteia, toca, para, som: (n) => SONS[n] && SONS[n](), mudou, menu: irMenu, ordem: (u) => window.Sessao.ordem(u), acel: ACEL });
     if (volta) jogo.retoma(antiga().s);
     const site = new URL('./', location.href).href, link = site + '?sala=' + cod;
     const q = window.qrcode(0, 'M'); q.addData(link); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace(/fill="white"/g, 'fill="none"').replace(/fill="black"/g, 'fill="#17110f"');
-    const ent = new URL('../entrar', site).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(link); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod + '</b><span>' + esc(ent) + '</span>';
-    $('url').textContent = ent; $('cod').textContent = cod; $('sala').innerHTML = 'Para entrar, código <b>' + cod + '</b>';
+    const ent = new URL('../entrar', site).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(link); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod.slice(1) + '</b><span>' + esc(ent) + '</span>';
+    $('url').textContent = ent; $('cod').textContent = cod.slice(1); $('sala').innerHTML = 'Para entrar, código <b>' + cod.slice(1) + '</b>';
 
     db.onChildAdded(base() + '/presenca', (u) => jogo.presenca(u, true));
     db.onChildRemoved(base() + '/presenca', (u) => jogo.presenca(u, false));
@@ -248,7 +241,7 @@
   // na sala e no fim fica à vista; durante a partida só aparece ao mexer no controle ou no mouse
   async function irMenu() {
     const ir = () => { location.href = new URL('../', location.href).href; };
-    saindo = true; setTimeout(ir, 1500); para(); if (jogo) { jogo.semTempo(); jogo.k++; } B.lembra('sala', null);
+    saindo = true; window.Sessao.fecha(); setTimeout(ir, 1500); para(); if (jogo) { jogo.semTempo(); jogo.k++; } B.lembra('sala', null);
     try { if (db && cod) { await db.cancelOnDisconnect(base() + '/host'); await db.remove(base()); } } catch { }
     ir();
   }
@@ -260,7 +253,7 @@
   document.addEventListener('keydown', (e) => { if (!/^Arrow/.test(e.key)) return; const l = [$('volta'), $('nova'), bm].filter((x) => !x.disabled && x.offsetParent); const i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + (/Right|Down/.test(e.key) ? 1 : l.length - 1)) % l.length].focus(); });
   bm.onclick = () => { if (!jogo || !jogo.jog.length || conf) return irMenu(); conf = true; bm.textContent = 'Fechar a sala? Aperte de novo'; mostra(); };
 
-  const s = antiga(); if (s) { $('volta').hidden = false; $('volta').textContent = 'Continuar a sala ' + s.cod; $('nova').textContent = 'Abrir uma sala nova'; }
+  const s = antiga(); if (s) { $('volta').hidden = false; $('volta').textContent = 'Continuar a partida'; $('nova').textContent = 'Começar do zero'; }
   $('nova').onclick = () => abre(false); $('volta').onclick = () => abre(true); (s ? $('volta') : $('nova')).focus();
   // vindo do menu de jogos, já abre a sala com o QR code (a não ser que haja uma partida para continuar)
   if (par.has('abrir') && !s) abre(false);

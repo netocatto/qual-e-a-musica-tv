@@ -42,7 +42,8 @@
         if (this.emJogo() && this.cfg.formato === 'eq') j.eq = this.conta(0) <= this.conta(1) ? 0 : 1;
       }
       j.nome = nome; j.on = true;
-      if (!this.adm || !this.j(this.adm)) this.adm = uid;
+      const O = this.d.ordem, meu = O ? O(uid) : 0;      // quem chegou primeiro na sessão é o administrador, em todos os jogos
+      if (!this.adm || !this.j(this.adm) || (O && !this.emJogo() && meu < O(this.adm))) this.adm = uid;
       this.d.mudou(); return { ok: 1 };
     }
     conta(e) { return this.jog.filter((x) => x.eq === e).length; }

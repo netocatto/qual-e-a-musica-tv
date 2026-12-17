@@ -5,7 +5,7 @@
   const par = new URLSearchParams(location.search);
   const ALVOS = { musica: 'Nome da música', artista: 'Nome do artista', filme: 'Filmes e séries' }, LADO = ['Lado A', 'Lado B'];
   let db = null, cod = limpa(par.get('sala')), v = null, desde = 0, host, seg = null, texto = '', enviando = null, extras = [], poolPl = { id: null, l: [] }, telaK = '', unsub = [], entrou = false, plRes = null, ultN = 0, confirma = null;
-  function limpa(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
+  function limpa(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); }
   const status = (t) => { $('status').textContent = t || ''; };
   const av = (n, c) => `<i class="av" style="background:${esc(c)}">${esc([...n][0].toUpperCase())}</i>`;
   const pt = (n) => n + (n === 1 ? ' ponto' : ' pontos');
@@ -15,19 +15,21 @@
   const vibra = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch { } };
 
   // ------------------------------------------------------------ entrar
+  const nomeSalvo = () => { let n = B.lembra('nome'); try { n = n || localStorage.getItem('da_name'); } catch { } return (n || '').slice(0, 14); };
   function telaEntrar(erro) {
     entrou = false; telaK = 'entrar'; $('topo').hidden = true;
     app.innerHTML = `<h1>Qual é<br>a música?</h1>
       <form id="f" style="display:grid;gap:14px">
-        <div ${par.get('sala') && cod && !erro ? 'hidden' : ''}><label for="cod">Código que aparece na TV</label><input id="cod" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(cod)}"></div>
-        <div><label for="nome">Seu nome</label><input id="nome" type="text" maxlength="14" autocomplete="off" value="${esc(B.lembra('nome') || '')}"></div>
+        <div ${cod.length === 5 && !erro ? 'hidden' : ''}><label for="cod">Código que aparece na TV</label><input id="cod" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(cod.slice(-4))}"></div>
+        <div><label for="nome">Seu nome</label><input id="nome" type="text" maxlength="14" autocomplete="off" value="${esc(nomeSalvo())}"></div>
         <p class="erro" id="er" role="alert">${esc(erro || '')}</p>
         <button class="pri">Entrar</button></form>
-      <div class="pe"><a href="../entrar/"><button class="lin" type="button" tabindex="-1">Tenho o código de outro jogo</button></a><a href="tv.html"><button class="lin" type="button" tabindex="-1">Esta tela é a TV</button></a></div>`;
+      <div class="pe"><a href="../entrar/"><button class="lin" type="button" tabindex="-1">Digitar outro código</button></a><a href="tv.html"><button class="lin" type="button" tabindex="-1">Esta tela é a TV</button></a></div>`;
     $('f').onsubmit = async (e) => {
-      e.preventDefault(); const nome = $('nome').value.trim(), c = limpa($('cod').value), bt = $('f').querySelector('.pri');
+      e.preventDefault(); const nome = $('nome').value.trim(), dig = limpa($('cod').value), c = cod.length === 5 && dig === cod.slice(1) ? cod : dig, bt = $('f').querySelector('.pri');
       if (c.length < 4) return $('er').textContent = 'Digite o código de 4 letras que aparece na TV.';
       if (!nome) return $('er').textContent = 'Digite seu nome.';
+      if (c.length === 4) { B.lembra('nome', nome); return window.Sessao.entrar(c); }
       B.lembra('nome', nome); bt.disabled = true; bt.textContent = 'Entrando…'; $('er').textContent = '';
       try { await entra(c, nome); } catch (x) { if (telaK === 'entrar') telaEntrar(x.message); }
     };
@@ -35,14 +37,14 @@
   async function entra(c, nome) {
     db = await B.banco();
     const h = await db.get('salas/' + c + '/host').catch(() => null);
-    if (!h) throw new Error('Sala ' + c + ' não encontrada. Confira o código na TV.');
+    if (!h) throw new Error('Sala ' + c.slice(1) + ' não encontrada. Confira o código na TV.');
     cod = c; unsub.forEach((u) => u()); unsub = []; v = null; ultN = 0; const eu = noh() + '/views/' + db.uid;
     const req = pede('join', { nome });
     await new Promise((ok, nao) => {
       const t = setTimeout(() => { u(); nao(new Error('A TV não respondeu. O jogo está aberto nela?')); }, 12000);
       const u = db.onValue(eu + '/r', (s) => { let r; try { r = JSON.parse(s); } catch { } if (!r || r.req !== req) return; clearTimeout(t); setTimeout(() => u()); r.r.erro ? nao(new Error(r.r.erro)) : ok(); });
     });
-    entrou = true; B.lembra('cel', JSON.stringify({ cod, em: Date.now() })); try { const q = new URLSearchParams(location.search); q.set('sala', cod); history.replaceState(null, '', '?' + q); } catch { }
+    entrou = true; window.Sessao.lembra(cod); try { localStorage.setItem('da_name', nome); } catch { } B.lembra('cel', JSON.stringify({ cod, em: Date.now() })); try { const q = new URLSearchParams(location.search); q.set('sala', cod); history.replaceState(null, '', '?' + q); } catch { }
     const pres = () => { const p = noh() + '/presenca/' + db.uid; db.onDisconnectRemove(p); db.set(p, true); };
     unsub.push(db.onValue(eu + '/s', (s) => { let n; try { n = JSON.parse(s); } catch { } if (!n || n.n < ultN) return; ultN = n.n; desde = Date.now(); const a = v; v = n; novo(a); }));
     unsub.push(db.onValue(noh() + '/host', (x) => { host = x; if (!x) { fora('A sala foi fechada na TV.'); } else status(x.online === false ? 'A TV está desconectada. Esperando voltar…' : ''); }));
@@ -221,8 +223,10 @@
 
   // volta sozinho se a página recarregar no meio do jogo
   let ant = null; try { ant = JSON.parse(B.lembra('cel')); } catch { }
-  telaEntrar();
-  if (ant && Date.now() - ant.em < 3 * 3600e3 && B.lembra('nome') && (!cod || cod === ant.cod) && !par.has('aba')) {
+  if (cod.length === 4) return window.Sessao.entrar(cod);
+  telaEntrar(); if (cod) B.banco().then((d) => window.Sessao.segue(d, cod)).catch(() => { });
+  if (cod && window.Sessao.conhece(cod) && nomeSalvo()) { status('Entrando…'); entra(cod, nomeSalvo()).then(() => { if (host) status(''); }).catch((e) => { status(''); if (telaK === 'entrar') telaEntrar(e.message); }); } else
+  if (ant && Date.now() - ant.em < 3 * 3600e3 && B.lembra('nome') && ant.cod.length === 5 && (!cod || cod === ant.cod) && !par.has('aba')) {
     status('Voltando para a sala…'); entra(ant.cod, B.lembra('nome')).then(() => { if (host) status(''); }).catch(() => { status(''); B.lembra('cel', null); });
   } else B.banco().catch(() => { });
 })();
