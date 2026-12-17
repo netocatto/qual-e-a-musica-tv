@@ -9,3 +9,5 @@ if(/^anos/.test(location.hash.slice(1)))(async()=>{MOD=[.7,1];const S=window.S=s
   if(r)(r.results||[]).forEach(x=>{const A=N(x.artistName),a=N(L[i][0]);if(!A.includes(a)&&!a.includes(A))return;const z=Base.raiz(Base.limpaTitulo(x.trackName||'')),y=+(x.releaseDate||'').slice(0,4);por[i].forEach(s=>{if(y>1920&&Base.raiz(s[1])===z&&(!s[2]||y<s[2]))s[2]=y})});$('p').textContent='ANOS '+(++n)+' de '+T+' falhas '+er}}));
  localStorage.setItem('anos',JSON.stringify(S.map(s=>[s[0],s[1],s[2]])));$('p').textContent='ANOS PRONTOS '+er})();
 if(/^sai/.test(location.hash.slice(1))){const S=JSON.parse(localStorage.getItem('anos')),h=+/\d+/.exec(location.hash)[0],p={};S.forEach(s=>(p[s[0]]=p[s[0]]||[]).push(s[1]+'^'+(s[2]?String(s[2]).slice(-2)+(s[2]<1926?'!':''):'')));const o=Object.keys(p).map(i=>i+'~'+p[i].join('¦')).join('\n');$('p').textContent='SAI '+h+' de '+Math.ceil(o.length/42000);$('o').textContent=h?o.slice((h-1)*42000,h*42000):''}
+
+if(/^salva/.test(location.hash.slice(1))){localStorage.setItem('anos',JSON.stringify(S.map(s=>[s[0],s[1],s[2]])));$('p').textContent='SALVO '+S.length;$('o').textContent=''}
