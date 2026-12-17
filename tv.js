@@ -51,7 +51,7 @@
   let usadas = []; try { usadas = JSON.parse(B.lembra('usadas')) || []; } catch { }
   let sessao = { cod: '', t: [], f: [], art: {} }; try { const s = JSON.parse(B.lembra('sessao')); if (s && s.art) sessao = s; } catch { }
   const titulo = (t) => B.raiz(t), chave = (x) => titulo(x.t), quem = (a) => B.norm(a);
-  const marca = (k) => { usadas = usadas.filter((x) => x !== k).concat(k).slice(-600); B.lembra('usadas', JSON.stringify(usadas)); };
+  const marca = (k) => { usadas = usadas.filter((x) => x !== k).concat(k).slice(-3000); B.lembra('usadas', JSON.stringify(usadas)); };
   const listas = {};
   async function candidatas(cfg) {
     const A = window.ACERVO;
@@ -61,7 +61,7 @@
       if (!listas[id].length) throw new Error('Essa playlist não tem músicas com prévia disponível.');
       return listas[id];
     }
-    return A.musicas.filter((m) => A.tem(m, cfg.cats) && (!cfg.decs.length || cfg.decs.includes(A.decada(m.ano))));
+    return A.musicas.filter((m) => A.tem(m, cfg.cats) && (!cfg.decs.length || cfg.decs.includes(A.decada(m.ep))));
   }
   const acabou = () => Object.assign(new Error('Acabaram as músicas novas dessas escolhas nesta sala. Escolha outros estilos ou épocas.'), { fim: true });
   async function sorteia(cfg, nova) {
@@ -90,7 +90,7 @@
         const tit = x.id ? B.limpaTitulo(f.title_short || f.title) : x.t; if (sessao.t.includes(titulo(tit))) continue;
         const o = { x, nomes: artistas, titulos: [x.t, tit], url: f.preview, n: vez(artistas), m: {
           titulo: tit, artista: x.id ? f.artist.name : x.a, filme: filme ? x.f : null,
-          ano: x.ano || +(f.release_date || '').slice(0, 4) || null, anoAlbum: !x.ano, capa: f.album && (f.album.cover_big || f.album.cover_medium) || null,
+          ano: x.ano || (x.ep ? null : +(f.release_date || '').slice(0, 4) || null), anoAlbum: !x.ano, capa: f.album && (f.album.cover_big || f.album.cover_medium) || null,
           aceitos: filme ? [x.f].concat(x.al) : cfg.alvo === 'artista' ? [x.a].concat(artistas) : [tit, f.title],
         } };
         if (o.n > men) { adiada.push(o); adiada.sort((p, q) => p.n - q.n); continue; }                  // participação de quem já apareceu: só se não houver outra

@@ -154,7 +154,7 @@
   const op = (k, val, rot, sub) => `<button type="button" data-c="${k}" data-v="${val}" aria-pressed="${v.cfg[k] === val}">${rot}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const chip = (k, val, rot) => `<button type="button" data-m="${k}" data-v="${val}" aria-pressed="${v.cfg[k].includes(val)}">${rot}</button>`;
   function quantas() {                                 // quanta música há com o que foi marcado
-    const c = v.cfg, l = A.musicas.filter((m) => A.tem(m, c.cats) && (!c.decs.length || c.decs.includes(A.decada(m.ano)))), ar = new Set(l.map((m) => B.norm(m.a))).size;
+    const c = v.cfg, l = A.musicas.filter((m) => A.tem(m, c.cats) && (!c.decs.length || c.decs.includes(A.decada(m.ep)))), ar = new Set(l.map((m) => B.norm(m.a))).size;
     const t = !l.length ? 'Nenhuma música com essas escolhas. Marque mais um estilo ou época.' : l.length < c.rodadas ? `Só ${l.length} ${l.length === 1 ? 'música' : 'músicas'} para ${c.rodadas} rodadas. Marque mais um estilo ou época.` : `${l.length} músicas de ${ar} artistas.` + (ar < c.rodadas ? ' Com tantas rodadas, alguns artistas vão se repetir.' : '');
     return `<p class="quantas" role="status">${t}</p>`;
   }

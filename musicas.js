@@ -1,9 +1,10 @@
 // Acervo do jogo. Uma música por linha: Título|Artista|Ano
+// Ano com ~ na frente é só a época aproximada: serve para o filtro e não aparece na TV.
 // Para incluir músicas, é só acrescentar linhas. O jogo procura a prévia no Deezer na hora.
 // Confira se tudo é encontrado abrindo confere.html.
 (function (G) {
   'use strict';
-  const lista = (cat, txt) => txt.trim().split('\n').map((l) => { const [t, a, ano] = l.split('|'); return { t, a, ano: +ano, cat }; });
+  const lista = (cat, txt) => txt.trim().split('\n').map((l) => { const [t, a, ano] = l.split('|'), ap = ano[0] === '~'; return { t, a, ano: ap ? 0 : +ano, ep: +ano.replace('~', ''), cat }; });
   const MUSICAS = [].concat(
     lista('raiz', `
 Estrada da Vida|Milionário & José Rico|1977
