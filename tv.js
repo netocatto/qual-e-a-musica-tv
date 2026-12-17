@@ -50,7 +50,7 @@
   // sessao: o que já tocou nesta sala, que não volta de jeito nenhum, e quantas vezes cada artista apareceu nesta partida.
   let usadas = []; try { usadas = JSON.parse(B.lembra('usadas')) || []; } catch { }
   let sessao = { cod: '', t: [], f: [], art: {} }; try { const s = JSON.parse(B.lembra('sessao')); if (s && s.art) sessao = s; } catch { }
-  const titulo = (t) => B.raiz(t), chave = (x) => titulo(x.t), quem = (a) => B.norm(a);
+  const titulo = (t) => B.raiz(t), chave = (x) => x._k || (x._k = titulo(x.t)), nq = new Map(), quem = (a) => { let n = nq.get(a); if (n === undefined) nq.set(a, n = B.norm(a)); return n; };
   const marca = (k) => { usadas = usadas.filter((x) => x !== k).concat(k).slice(-3000); B.lembra('usadas', JSON.stringify(usadas)); };
   const listas = {};
   async function candidatas(cfg) {
@@ -68,20 +68,21 @@
     if (sessao.cod !== cod) sessao = { cod, t: [], f: [], art: {} }; if (nova) sessao.art = {};
     const todas = await candidatas(cfg), filme = cfg.alvo === 'filme'; if (!todas.length) return null;
     const vez = (nomes) => Math.max(0, ...nomes.map((a) => sessao.art[quem(a)] || 0)), fora = new Set(), adiada = [];
-    let erro = null;
+    let erro = null; const jaT = new Set(sessao.t), jaU = new Map(usadas.map((k, i) => [k, i]));      // consultas rápidas: o acervo tem milhares de músicas
     const pronta = (o) => {
       const l = [...new Set(o.nomes.map(quem))]; l.forEach((a) => { sessao.art[a] = (sessao.art[a] || 0) + 1; });
       sessao.t = [...new Set(sessao.t.concat(o.titulos.map(titulo)))]; if (o.m.filme) sessao.f.push(B.norm(o.m.filme)); B.lembra('sessao', JSON.stringify(sessao)); marca(chave(o.x)); return o.m;
     };
     for (let i = 0; i < 14; i++) {
-      const livres = todas.filter((x) => !fora.has(x) && !sessao.t.includes(chave(x)) && !(filme && sessao.f.includes(B.norm(x.f))));
+      const livres = todas.filter((x) => !fora.has(x) && !jaT.has(chave(x)) && !(filme && sessao.f.includes(quem(x.f))));
       if (!livres.length) break;
       // primeiro quem ainda não apareceu na partida; entre esses, o que nunca tocou nesta TV; se tudo já tocou um dia, o mais antigo
-      const men = Math.min(...livres.map((x) => vez([x.a]))); if (adiada.length && men >= adiada[0].n) break;
-      let l = livres.filter((x) => vez([x.a]) === men); const novas = l.filter((x) => !usadas.includes(chave(x)));
-      if (novas.length) l = novas; else l = l.sort((a, b) => usadas.indexOf(chave(a)) - usadas.indexOf(chave(b))).slice(0, Math.ceil(l.length / 3));
-      // sorteia o artista e depois a música, para quem tem muitas músicas não aparecer mais que os outros
-      const arts = [...new Set(l.map((x) => quem(x.a)))], a = arts[Math.floor(Math.random() * arts.length)]; l = l.filter((x) => quem(x.a) === a);
+      const men = livres.reduce((m, x) => Math.min(m, vez([x.a])), 99); if (adiada.length && men >= adiada[0].n) break;
+      let l = livres.filter((x) => vez([x.a]) === men); const novas = l.filter((x) => !jaU.has(chave(x)));
+      if (novas.length) l = novas; else l = l.sort((a, b) => jaU.get(chave(a)) - jaU.get(chave(b))).slice(0, Math.ceil(l.length / 3));
+      // quem tem mais músicas no acervo é mais conhecido e aparece mais, mas até um limite
+      const por = {}; l.forEach((x) => { const a = quem(x.a); (por[a] = por[a] || []).push(x); }); const bolsa = []; Object.keys(por).forEach((a) => { for (let n = Math.min(5, por[a].length); n--;) bolsa.push(a); });
+      l = por[bolsa[Math.floor(Math.random() * bolsa.length)]];
       const x = l[Math.floor(Math.random() * l.length)]; fora.add(x);
       try {
         let id = x.id; if (!id) { const r = await B.acha(x); if (!r) { console.warn('não achei no Deezer:', x.t, x.a); continue; } id = r.id; }

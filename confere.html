@@ -1,12 +1,12 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conferir o acervo</title>
 <style>body{font:16px/1.5 system-ui;max-width:900px;margin:20px auto;padding:0 16px}li.x{color:#b3261e;font-weight:700}</style>
 <h1>Conferir o acervo no Deezer</h1><p id="p">Começando…</p><h2>Não encontradas</h2><ul id="nao"></ul><h2>Para olhar (nome diferente)</h2><ul id="dif"></ul>
-<script src="musicas.js?v=13"></script><script src="base.js?v=13"></script>
+<script src="musicas.js?v=14"></script><script src="base.js?v=14"></script>
 <script>
 (async () => {
   const q = new URLSearchParams(location.search), so = q.get('so'), A = ACERVO, $ = (i) => document.getElementById(i);
   const bus = q.get('busca') && new RegExp(q.get('busca'), 'i');
-  const l = bus ? A.musicas.concat(A.filmes).filter((m) => bus.test([m.f, m.t, m.a].join(' '))) : so === 'filme' ? A.filmes : so ? A.musicas.filter((m) => m.cat === so) : A.musicas.concat(A.filmes);
+  const ams = +q.get("amostra"); const l = ams ? A.musicas.slice().sort(() => Math.random() - .5).slice(0, ams) : bus ? A.musicas.concat(A.filmes).filter((m) => bus.test([m.f, m.t, m.a].join(' '))) : so === 'filme' ? A.filmes : so ? A.musicas.filter((m) => m.cat === so) : A.musicas.concat(A.filmes);
   let n = 0, ok = 0; const li = (o, t) => { const e = document.createElement('li'); e.textContent = t; $(o).append(e); };
   const fila = l.slice();
   await Promise.all([1, 2, 3, 4].map(async () => { while (fila.length) { const m = fila.shift();

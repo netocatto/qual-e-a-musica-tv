@@ -29,7 +29,7 @@
   // quanto o que foi digitado combina com um nome já normalizado: 5 igual, 4 começa assim, 3 uma palavra do meio começa assim,
   // 2 tem todas as palavras digitadas ("chitao xororo"), 1 parecido (tolera um erro de digitação), 0 nada a ver
   const LIGA = /^(e|de|da|do|the|a|o|os|as|and|y)$/;
-  function nivel(q, nome) {
+  function nivel(q, nome, torto) {
     if (!q || !nome) return 0;
     if (nome === q) return 5;
     if (q.length < 3) return 0;
@@ -38,9 +38,10 @@
     const junto = q.replace(/ /g, ''); if (junto.length >= 4 && nome.replace(/ /g, '').startsWith(junto)) return 3;
     const pal = q.split(' ').filter((p) => !LIGA.test(p)), no = nome.split(' ');
     if (pal.length > 1 && pal.every((p) => { const i = no.findIndex((x) => x.startsWith(p)); if (i < 0) return false; no.splice(i, 1); return true; })) return 2;
-    if (q.length < 5) return 0;
+    if (!torto || q.length < 5) return 0;
     for (let i = 0; i < nome.length; i++) {
       if (i && nome[i - 1] !== ' ') continue;
+      if (nome[i] !== q[0] && nome[i + 1] !== q[1] && nome[i] !== q[1] && nome[i + 1] !== q[0]) continue;
       for (let d = -1; d <= 1; d++) { const p = nome.substr(i, q.length + d); if (p.length >= q.length - 1 && lev(q, p) <= 1) return 1; }
     }
     return 0;
@@ -48,10 +49,11 @@
   // "Evidências" e "Evidências (Ao Vivo)" são a mesma opção
   const raiz = (n) => { const v = variantes(n); return v.reduce((a, b) => b.length < a.length ? b : a, v[0] || ''); };
   // itens: [{n: nome mostrado, al: [outros nomes], p: popularidade}]. Quanto mais perto de um nome, menos opções sobram.
-  function procura(txt, itens) {
-    const q = norm(txt), por = new Map(); if (!q) return [];
+  function procura(txt, itens, mais) { const q = norm(txt); if (!q) return []; const l = acha1(q, itens, false, mais); return l.length ? l : acha1(q, itens, true, mais); }
+  function acha1(q, itens, torto, mais) {
+    const por = new Map();
     for (const it of itens) {
-      const no = it.no || (it.no = [norm(it.n)].concat((it.al || []).map(norm))), nv = Math.max(...no.map((a) => nivel(q, a))); if (!nv) continue;
+      const no = it.no || (it.no = [norm(it.n)].concat((it.al || []).map(norm))), nv = Math.max(...no.map((a) => nivel(q, a, torto))); if (!nv) continue;
       const r = it.r || (it.r = raiz(it.n)), a = por.get(r), x = { n: it.n, r, nv, p: it.p || 0 };
       if (!a || nv > a.nv || (nv === a.nv && x.p > a.p)) por.set(r, x);
     }
@@ -59,7 +61,7 @@
     if (top >= 2) l = l.filter((x) => x.nv >= 2);                                // há opções boas: some com as só parecidas
     if (top >= 4 && q.length >= 6) { l = l.filter((x) => x.nv >= 3); max = 8; }   // já dá para reconhecer o nome
     if (top === 5) { l = l.filter((x) => x.nv >= 4); max = 5; }                    // digitou o nome inteiro
-    return l.sort((a, b) => b.nv - a.nv || b.p - a.p || a.n.length - b.n.length).slice(0, max);
+    return l.sort((a, b) => b.nv - a.nv || b.p - a.p || a.n.length - b.n.length).slice(0, max + (mais || 0));
   }
   const limpaTitulo = (t) => { const s = String(t).replace(/\s*[([](ao vivo|live|acoustic|acústico|remaster|feat|ft\.|part|mono|stereo|radio|single|album|versão|deluxe|from|theme from|bonus|\d{4})[^)\]]*[)\]]/gi, '').replace(/\s[-–]\s.*(remaster|live|ao vivo|mix|edit|version|versão).*$/i, '').trim(); return s || t; };
 

@@ -85,7 +85,7 @@
     const el = $('lista'); if (!el) return; naTela = B.procura(texto, pool()); el.innerHTML = naTela.map(opcao).join(''); $('env').disabled = B.norm(texto).length < 2; $('env').dataset.r = texto.trim();
   }
   function completa() {                                // chegou resultado novo: só acrescenta no fim
-    const el = $('lista'); if (!el) return; const ja = new Set(naTela.map((x) => x.r)), l = B.procura(texto, pool()).filter((x) => !ja.has(x.r)).slice(0, Math.max(3, 10 - naTela.length));
+    const el = $('lista'); if (!el) return; const ja = new Set(naTela.map((x) => x.r)), l = B.procura(texto, pool(), 60).filter((x) => !ja.has(x.r)).slice(0, Math.max(3, 10 - naTela.length));
     naTela = naTela.concat(l); el.insertAdjacentHTML('beforeend', l.map(opcao).join('')); buscando(false);
   }
   const soltou = () => { dedo = false; const f = espera; espera = null; if (f) setTimeout(() => { if (!dedo) f(); }, 60); };
@@ -154,7 +154,7 @@
   const op = (k, val, rot, sub) => `<button type="button" data-c="${k}" data-v="${val}" aria-pressed="${v.cfg[k] === val}">${rot}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const chip = (k, val, rot) => `<button type="button" data-m="${k}" data-v="${val}" aria-pressed="${v.cfg[k].includes(val)}">${rot}</button>`;
   function quantas() {                                 // quanta música há com o que foi marcado
-    const c = v.cfg, l = A.musicas.filter((m) => A.tem(m, c.cats) && (!c.decs.length || c.decs.includes(A.decada(m.ep)))), ar = new Set(l.map((m) => B.norm(m.a))).size;
+    const c = v.cfg, l = A.musicas.filter((m) => A.tem(m, c.cats) && (!c.decs.length || c.decs.includes(A.decada(m.ep)))), ar = new Set(l.map((m) => m.a)).size;
     const t = !l.length ? 'Nenhuma música com essas escolhas. Marque mais um estilo ou época.' : l.length < c.rodadas ? `Só ${l.length} ${l.length === 1 ? 'música' : 'músicas'} para ${c.rodadas} rodadas. Marque mais um estilo ou época.` : `${l.length} músicas de ${ar} artistas.` + (ar < c.rodadas ? ' Com tantas rodadas, alguns artistas vão se repetir.' : '');
     return `<p class="quantas" role="status">${t}</p>`;
   }
