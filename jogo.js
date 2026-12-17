@@ -4,7 +4,7 @@
   'use strict';
   const B = G.Base;
   const EXECS = 3, MAX = 30, PTS_BOTAO = 10;
-  const T = { pronta: 3000, pausa: 2500, errou: 2400, pedindo: 25000, revelada: 14000, admFora: 45000, qr: 45000 };
+  const T = { pronta: 3000, pausa: 2500, errou: 2400, pedindo: 25000, revelada: 14000, admFora: 45000, qr: 45000, pulou: 5000 }, QUORUM = .75;
   const CORES = ['#f2b233', '#7fc6c2', '#f08a6b', '#b9d16f', '#e7a0c4', '#8fb4e8', '#d9c3a0', '#c9a3ee', '#6fcf97', '#f4d35e', '#ee9b9b', '#a5b1bd'];
   const ALVOS = { musica: 'Nome da música', artista: 'Nome do artista', filme: 'Filmes e séries' };
   const mistura = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -15,10 +15,10 @@
       this.cfg = { formato: 'ind', estilo: 'botao', alvo: 'musica', cats: [], decs: [], playlist: null, rodadas: 10, tempo: 15, dicas: true };
       this.rod = 0; this.eqPts = [0, 0]; this.rep = [0, 0]; this.chat = []; this.k = 0; this.zera();
     }
-    zera() { this.m = null; this.vez = null; this.atual = null; this.bloq = null; this.execs = 0; this.erros = 0; this.dicas = 0; this.min = 1; this.seg = null; this.fila = []; this.res = null; this.chat = []; }
+    zera() { this.m = null; this.vez = null; this.atual = null; this.bloq = null; this.execs = 0; this.erros = 0; this.dicas = 0; this.min = 1; this.seg = null; this.fila = []; this.res = null; this.chat = []; this.votos = []; this.pulada = false; }
     espera(ms, f) { clearTimeout(this._t); ms *= this.x; this.ate = Date.now() + ms; this.dura = ms; this._t = setTimeout(f, ms); }
     semTempo() { clearTimeout(this._t); this.ate = null; }
-    vai(f) { this.fase = f; this.d.mudou(); }
+    vai(f) { this.fase = f; this.d.mudou(); setTimeout(() => this.confereVotos()); }
     j(uid) { return this.jog.find((x) => x.uid === uid); }
     on() { return this.jog.filter((x) => x.on); }
     unidade(j) { return this.cfg.formato === 'eq' ? 'eq' + j.eq : j.uid; }
@@ -27,6 +27,18 @@
     libera() { this.jog.forEach((j) => { j.esp = false; }); }
     mostraQR(on) { clearTimeout(this._qr); this.qr = !!on; if (on) this._qr = setTimeout(() => { this.qr = false; this.d.mudou(); }, T.qr); this.d.mudou(); }
     unidadesOn() { return new Set(this.ativos().map((j) => this.unidade(j))); }
+    // votação para pular: com 75% de quem está jogando, a música muda e a rodada não é gasta
+    podeVotar() { return !!this.m && this.emJogo() && this.fase !== 'preparando' && this.fase !== 'revelada'; }
+    placarVotos() { const l = this.ativos(); return { l: l.filter((j) => this.votos.includes(j.uid)), p: Math.max(1, Math.ceil(l.length * QUORUM)) }; }
+    vota(j, k) {
+      if (k !== this.k || j.esp || !this.podeVotar()) return;
+      if (this.votos.includes(j.uid)) this.votos = this.votos.filter((u) => u !== j.uid); else this.votos.push(j.uid);
+      this.d.mudou(); this.confereVotos();
+    }
+    confereVotos() {                                   // quem está respondendo termina antes
+      if (!this.podeVotar() || this.atual || !this.votos.length) return; const v = this.placarVotos(); if (v.l.length < v.p) return;
+      this.pulada = true; this.revela(null);
+    }
     emJogo() { return this.fase !== 'lobby' && this.fase !== 'fim'; }
 
     // ------------------------------------------------------------ pessoas
@@ -49,7 +61,7 @@
     conta(e) { return this.jog.filter((x) => x.eq === e).length; }
     presenca(uid, on) {
       const j = this.j(uid); if (!j || j.on === on) return;
-      j.on = on;
+      j.on = on; setTimeout(() => this.confereVotos());
       if (uid === this.adm) { clearTimeout(this._adm); if (!on) this._adm = setTimeout(() => { const o = this.on()[0]; if (o && !(this.j(this.adm) || {}).on) { this.adm = o.uid; this.d.mudou(); } }, T.admFora * this.x); }
       this.d.mudou();
     }
@@ -57,6 +69,7 @@
       const j = this.j(uid); if (!j) return;
       this.jog = this.jog.filter((x) => x !== j); this.fila = this.fila.filter((u) => u !== uid);
       if (this.adm === uid) this.adm = (this.on()[0] || this.jog[0] || {}).uid || null;
+      setTimeout(() => this.confereVotos());
       if (this.bloq === uid) this.bloq = null;
       if (this.vez === uid) { if (this.fase === 'pedindo' || this.fase === 'respondendo' || (this.fase === 'tocando' && this.cfg.estilo === 'leilao')) return this.erra('tempo'); this.vez = null; }
       this.d.mudou();
@@ -94,10 +107,10 @@
     }
     lobby() { this.semTempo(); this.d.para(); this.k++; this.zera(); this.fase = 'lobby'; this.rod = 0; this.libera(); this.mostraQR(false); }
     async proxima() {
-      this.semTempo(); this.d.para();
+      this.semTempo(); this.d.para(); const pulou = this.pulada; if (pulou) { this.pulada = false; this.rod--; }      // música pulada pela turma não gasta a rodada
       if (this.rod >= this.cfg.rodadas) return this.acaba();
       this.rod++; this.libera(); this.zera(); const k = ++this.k; this.vai('preparando');
-      let m = null, fim = false; try { m = await this.d.sorteia(this.cfg, this.rod === 1); } catch (e) { this._erro = e && e.message; fim = !!(e && e.fim); }
+      let m = null, fim = false; try { m = await this.d.sorteia(this.cfg, this.rod === 1 && !pulou); } catch (e) { this._erro = e && e.message; fim = !!(e && e.fim); }
       if (k !== this.k) return;
       if (!m && fim && this.rod > 1) { this.aviso = this._erro; this._erro = ''; this.rod--; return this.acaba(); }       // acabaram as músicas no meio: vale o placar
       if (!m) { const e = this._erro || 'Não encontrei músicas com essas escolhas.'; this._erro = ''; this.lobby(); this.aviso = e; return this.d.mudou(); }
@@ -169,10 +182,10 @@
     vale(seg) { const s = seg || this.seg || this.min; return Math.max(1, Math.ceil((this.cfg.estilo === 'botao' ? PTS_BOTAO : MAX + 1 - s) / Math.pow(2, this.dicas))); }
     revela(j, p) {
       this.semTempo(); this.vez = null; this.atual = null; this.d.para(); this.d.som(j ? 'certo' : 'ninguem');
-      const m = this.m; this.res = { ok: !!j, quem: j && j.nome, eq: j && this.cfg.formato === 'eq' ? j.eq : null, p: p || 0, t: m.titulo, a: m.artista, f: m.filme || null, ano: m.ano || null, capa: m.capa || null, filme: !!m.filme };
+      const m = this.m; this.res = { ok: !!j, quem: j && j.nome, eq: j && this.cfg.formato === 'eq' ? j.eq : null, p: p || 0, t: m.titulo, a: m.artista, f: m.filme || null, ano: m.ano || null, capa: m.capa || null, filme: !!m.filme, pulou: this.pulada };
       this.vai('revelada'); const k = this.k;
       setTimeout(() => { if (k === this.k && this.fase === 'revelada') this.d.toca(MAX, () => { }); }, 900 * this.x);
-      this.espera(T.revelada, () => this.proxima()); this.d.mudou();
+      this.espera(this.pulada ? T.pulou : T.revelada, () => this.proxima()); this.d.mudou();
     }
 
     // ------------------------------------------------------------ dicas
@@ -197,6 +210,7 @@
       if (b.a === 'pede') return this.pede(j, b.s, b.k);
       if (b.a === 'resp') return this.responde(j, b.v, b.k);
       if (b.a === 'dica') return this.dica(j, b.k);
+      if (b.a === 'vota') return this.vota(j, b.k);
       if (b.a === 'sai') return this.tira(uid);
       if (uid !== this.adm) return;
       if (b.a === 'cfg') return this.configura(b.c);
@@ -214,17 +228,17 @@
     // ------------------------------------------------------------ o que cada celular vê (nunca leva a resposta)
     ve(uid) {
       const j = this.j(uid); if (!j) return { f: 'fora' };
-      const v = this.vez && this.j(this.vez), adm = this.j(this.adm);
+      const vt = this.podeVotar() && !j.esp ? this.placarVotos() : null, v = this.vez && this.j(this.vez), adm = this.j(this.adm);
       return {
         f: this.fase, k: this.k, cfg: this.cfg, rod: this.rod, aviso: uid === this.adm ? this.aviso || '' : '',
         eu: { nome: j.nome, cor: j.cor, eq: j.eq, pts: j.pts, adm: uid === this.adm, esp: !!j.esp }, adm: adm && adm.nome,
         jog: this.jog.map((x) => ({ n: x.nome, c: x.cor, e: x.eq, p: x.pts, on: !!x.on, eu: x === j ? 1 : 0 })), eqp: this.eqPts,
         vez: v ? { n: v.nome, e: v.eq, eu: v === j } : null, min: this.min, seg: this.seg, dicas: this.dicas,
         ap: this.podeApertar(j), dica: this.podeDica(j), bloq: this.cfg.estilo === 'botao' && this.bloq === this.unidade(j) && this.unidadesOn().size > 1,
-        qr: !!this.qr, falta: this.ate ? Math.max(0, this.ate - Date.now()) : null, res: this.res,
+        vt: vt && { n: vt.l.length, p: vt.p, eu: vt.l.includes(j) ? 1 : 0 }, qr: !!this.qr, falta: this.ate ? Math.max(0, this.ate - Date.now()) : null, res: this.res,
       };
     }
-    guarda() { return { cfg: this.cfg, jog: this.jog.map((j) => Object.assign({}, j, { on: false })), adm: this.adm, rod: this.rod, eqPts: this.eqPts, rep: this.rep, fase: this.fase }; }
+    guarda() { return { cfg: this.cfg, jog: this.jog.map((j) => Object.assign({}, j, { on: false })), adm: this.adm, rod: this.rod - (this.pulada ? 1 : 0), eqPts: this.eqPts, rep: this.rep, fase: this.fase }; }
     retoma(s) {
       this.cfg = s.cfg; this.cfg.cats = this.cfg.cats.filter((k) => G.ACERVO.cats[k]); this.jog = s.jog; this.adm = s.adm; this.eqPts = s.eqPts; this.rep = s.rep;
       if (s.fase === 'lobby') return;

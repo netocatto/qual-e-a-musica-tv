@@ -105,3 +105,8 @@ button:focus-visible{outline:.5rem solid #fff;outline-offset:.4rem}
 #canto svg{display:block;width:100%;height:auto}
 #canto b{display:block;margin-top:.6rem;font-size:3.4rem;line-height:1;font-weight:900;letter-spacing:.06em;color:var(--verm)}
 #canto span{display:block;margin-top:.3rem;font-size:1.15rem;font-weight:600}
+
+/* votação para pular a música */
+#voto{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1.2rem;margin-top:1.4rem;padding:1rem 1.6rem;border-radius:1.4rem;background:var(--creme);color:var(--preto);font-size:1.7rem}
+#voto[hidden]{display:none}#voto b{font-weight:800}#voto em{margin-left:auto;font-style:normal;font-weight:700;color:var(--verm)}
+#voto span{display:flex;flex-wrap:wrap;gap:.4rem}#voto .av{width:2.8rem;height:2.8rem;font-size:1.5rem}#voto .falta{background:none;border:.25rem dashed currentColor;opacity:.4}

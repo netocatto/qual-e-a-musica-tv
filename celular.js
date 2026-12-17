@@ -15,7 +15,7 @@
   const vibra = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch { } };
 
   // ------------------------------------------------------------ entrar
-  const nomeSalvo = () => { let n = B.lembra('nome'); try { n = n || localStorage.getItem('da_name'); } catch { } return (n || '').slice(0, 14); };
+  const nomeSalvo = () => window.Sessao.nome();
   function telaEntrar(erro) {
     entrou = false; telaK = 'entrar'; $('topo').hidden = true;
     app.innerHTML = `<h1>Qual é<br>a música?</h1>
@@ -29,8 +29,8 @@
       e.preventDefault(); const nome = $('nome').value.trim(), dig = limpa($('cod').value), c = cod.length === 5 && dig === cod.slice(1) ? cod : dig, bt = $('f').querySelector('.pri');
       if (c.length < 4) return $('er').textContent = 'Digite o código de 4 letras que aparece na TV.';
       if (!nome) return $('er').textContent = 'Digite seu nome.';
-      if (c.length === 4) { B.lembra('nome', nome); return window.Sessao.entrar(c); }
-      B.lembra('nome', nome); bt.disabled = true; bt.textContent = 'Entrando…'; $('er').textContent = '';
+      if (c.length === 4) { window.Sessao.nome(nome); return window.Sessao.entrar(c); }
+      window.Sessao.nome(nome); bt.disabled = true; bt.textContent = 'Entrando…'; $('er').textContent = '';
       try { await entra(c, nome); } catch (x) { if (telaK === 'entrar') telaEntrar(x.message); }
     };
   }
@@ -44,7 +44,7 @@
       const t = setTimeout(() => { u(); nao(new Error('A TV não respondeu. O jogo está aberto nela?')); }, 12000);
       const u = db.onValue(eu + '/r', (s) => { let r; try { r = JSON.parse(s); } catch { } if (!r || r.req !== req) return; clearTimeout(t); setTimeout(() => u()); r.r.erro ? nao(new Error(r.r.erro)) : ok(); });
     });
-    entrou = true; window.Sessao.lembra(cod); try { localStorage.setItem('da_name', nome); } catch { } B.lembra('cel', JSON.stringify({ cod, em: Date.now() })); try { const q = new URLSearchParams(location.search); q.set('sala', cod); history.replaceState(null, '', '?' + q); } catch { }
+    entrou = true; window.Sessao.lembra(cod); B.lembra('cel', JSON.stringify({ cod, em: Date.now() })); try { const q = new URLSearchParams(location.search); q.set('sala', cod); history.replaceState(null, '', '?' + q); } catch { }
     const pres = () => { const p = noh() + '/presenca/' + db.uid; db.onDisconnectRemove(p); db.set(p, true); };
     unsub.push(db.onValue(eu + '/s', (s) => { let n; try { n = JSON.parse(s); } catch { } if (!n || n.n < ultN) return; ultN = n.n; desde = Date.now(); const a = v; v = n; novo(a); }));
     unsub.push(db.onValue(noh() + '/host', (x) => { host = x; if (!x) { fora('A sala foi fechada na TV.'); } else status(x.online === false ? 'A TV está desconectada. Esperando voltar…' : ''); }));
@@ -115,7 +115,7 @@
     telaK = v.f; let h = '';
     if (v.f === 'revelada') {
       const r = v.res;
-      h = `<div class="meio">${r.capa ? `<div class="capa" style="background-image:url('${esc(r.capa)}')"></div>` : ''}<h2>${esc(r.filme ? r.f : r.t)}</h2><p>${esc((r.filme ? r.t + ' · ' : '') + r.a)}</p><p><b>${r.ok ? (r.quem === e.nome ? 'Você acertou e fez ' : esc(r.quem) + ' fez ') + pt(r.p) : 'Ninguém acertou'}</b></p>${e.adm ? `<button class="pri" data-a="prox">${v.rod >= c.rodadas ? 'Ver o resultado' : 'Próxima música'}</button>` : ''}</div>`;
+      h = `<div class="meio">${r.capa ? `<div class="capa" style="background-image:url('${esc(r.capa)}')"></div>` : ''}<h2>${esc(r.filme ? r.f : r.t)}</h2><p>${esc((r.filme ? r.t + ' · ' : '') + r.a)}</p><p><b>${r.ok ? (r.quem === e.nome ? 'Você acertou e fez ' : esc(r.quem) + ' fez ') + pt(r.p) : r.pulou ? 'A turma pulou. Esta rodada não conta.' : 'Ninguém acertou'}</b></p>${e.adm ? `<button class="pri" data-a="prox">${v.rod >= c.rodadas && !r.pulou ? 'Ver o resultado' : 'Próxima música'}</button>` : ''}</div>`;
     } else if (e.esp) {
       h = `<div class="meio"><h2>Você já está na sala!</h2><p>A partida já começou. Você entra ${v.rod >= c.rodadas ? 'na próxima partida' : 'na próxima música'}.</p></div>`;
     } else if (c.estilo === 'botao') {
@@ -124,12 +124,13 @@
     } else {
       h = `<div class="meio"><h2>${minha ? 'Conferindo…' : v.vez ? (v.f === 'pedindo' ? `${esc(v.vez.n)} está escolhendo o tempo` : `${esc(v.vez.n)} está tentando com ${v.seg} s`) : v.f === 'errou' ? 'Não foi dessa vez' : 'Prepare-se'}</h2><p>Fique de olho na TV.</p></div>`;
     }
-    app.innerHTML = h + (e.adm && v.f !== 'revelada' ? `<div class="pe">${btQR()}${v.f === 'preparando' ? '' : '<button class="lin" data-a="pula">Pular esta música</button>'}${sair()}</div>` : e.adm ? `<div class="pe">${btQR()}${sair()}</div>` : '');
+    app.innerHTML = h + btVoto() + (e.adm && v.f !== 'revelada' ? `<div class="pe">${btQR()}${v.f === 'preparando' ? '' : '<button class="lin" data-a="pula">Pular agora, sem votação</button>'}${sair()}</div>` : e.adm ? `<div class="pe">${btQR()}${sair()}</div>` : '');
     const b = $('apertar'); if (b) b.onpointerdown = (ev) => { ev.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = 'Foi!'; vibra(40); acao({ a: 'aperta' }); setTimeout(() => { if (v && v.ap && $('apertar') === b) desenha(); }, 2500); };
     if (b) b.onclick = (ev) => { if (ev.detail === 0) b.onpointerdown(ev); };   // teclado
   }
   const sair = () => confirma === 'lobby' ? '<button data-a="lobby">Encerrar mesmo</button><button class="lin" data-x="nao">Continuar jogando</button>' : '<button class="lin" data-x="lobby">Encerrar partida</button>';
   const btQR = () => `<button class="lin" data-a="qr">${v.qr ? 'Esconder QR code da TV' : 'Mostrar QR code na TV'}</button>`;
+  const btVoto = () => v.vt ? `<button class="voto" data-a="vota" aria-pressed="${!!v.vt.eu}">${v.vt.eu ? 'Você votou para pular' : 'Votar para pular a música'}<small>${v.vt.n} de ${v.vt.p} ${v.vt.p === 1 ? 'voto' : 'votos'}${v.vt.eu ? ' · toque para tirar o seu' : ''}</small></button>` : '';
   const btMenu = () => confirma === 'menu' ? '<button data-a="menu">Fechar a sala e ir ao menu</button><button class="lin" data-x="nao">Ficar aqui</button>' : '<button class="lin" data-x="menu">Voltar ao menu de jogos na TV</button>';
   const botaoDica = () => `<button data-a="dica">Pedir dica (vale metade dos pontos)</button>`;
   const relogio = () => v.falta !== null ? '<div class="relogio"><i></i></div>' : '';
@@ -149,7 +150,7 @@
     telaK = 'pede'; if (seg === null || seg < v.min) seg = Math.max(v.min, seg || 0) || 1;
     app.innerHTML = `${relogio()}<div class="meio"><h2>Quantos segundos você precisa?</h2><div class="segs"><span id="sg"></span><small>s</small></div><p id="vale"></p>
       <div class="ajusta"><button data-d="-1" aria-label="Menos um segundo">−</button><input id="faixa" type="range" aria-label="Segundos" min="${v.min}" max="30" step="1" ${v.min >= 30 ? 'disabled' : ''}><button data-d="1" aria-label="Mais um segundo">+</button></div>
-      ${v.min > 1 ? `<p>Quem veio antes pediu ${v.min} s. Não dá para pedir menos.</p>` : ''}<button class="pri" id="ouvir"></button>${v.dica ? botaoDica() : ''}</div>`;
+      ${v.min > 1 ? `<p>Quem veio antes pediu ${v.min} s. Não dá para pedir menos.</p>` : ''}<button class="pri" id="ouvir"></button>${v.dica ? botaoDica() : ''}</div>${btVoto()}`;
     const p = () => { $('sg').textContent = seg; $('faixa').value = seg; $('vale').textContent = 'Vale ' + pt(Math.max(1, Math.ceil((31 - seg) / Math.pow(2, v.dicas)))); $('ouvir').textContent = `Ouvir ${seg} ${seg === 1 ? 'segundo' : 'segundos'}`; };
     $('faixa').oninput = () => { seg = +$('faixa').value; p(); };
     app.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { seg = Math.max(v.min, Math.min(30, seg + +b.dataset.d)); p(); }; });
@@ -226,7 +227,7 @@
   if (cod.length === 4) return window.Sessao.entrar(cod);
   telaEntrar(); if (cod) B.banco().then((d) => window.Sessao.segue(d, cod)).catch(() => { });
   if (cod && window.Sessao.conhece(cod) && nomeSalvo()) { status('Entrando…'); entra(cod, nomeSalvo()).then(() => { if (host) status(''); }).catch((e) => { status(''); if (telaK === 'entrar') telaEntrar(e.message); }); } else
-  if (ant && Date.now() - ant.em < 3 * 3600e3 && B.lembra('nome') && ant.cod.length === 5 && (!cod || cod === ant.cod) && !par.has('aba')) {
-    status('Voltando para a sala…'); entra(ant.cod, B.lembra('nome')).then(() => { if (host) status(''); }).catch(() => { status(''); B.lembra('cel', null); });
+  if (ant && Date.now() - ant.em < 3 * 3600e3 && nomeSalvo() && ant.cod.length === 5 && (!cod || cod === ant.cod) && !par.has('aba')) {
+    status('Voltando para a sala…'); entra(ant.cod, nomeSalvo()).then(() => { if (host) status(''); }).catch(() => { status(''); B.lembra('cel', null); });
   } else B.banco().catch(() => { });
 })();

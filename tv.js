@@ -195,10 +195,12 @@
     else if (f === 'tocando') { t = oq; s = `${v.nome} pediu ${g.seg} s · vale ${pt(g.vale())}`; }
     else if (f === 'respondendo') { t = `${v.nome} está respondendo`; s = `Vale ${pt(g.vale())}`; }
     else if (f === 'errou') { t = 'Não foi dessa vez'; s = c.estilo === 'botao' ? 'A música volta do começo' : g.fila.length ? 'Passa a vez' : 'Ninguém acertou'; }
-    else if (rev) { t = r.filme ? r.f : r.t; s = (r.filme ? r.t + ' · ' : '') + r.a + (r.ano ? ' · ' + r.ano : '') + (r.ok ? `<br><b>${esc(r.quem)} fez ${pt(r.p)}${r.eq !== null ? ' para o ' + LADO[r.eq] : ''}</b>` : '<br>Ninguém acertou'); }
+    else if (rev) { t = r.filme ? r.f : r.t; s = (r.filme ? r.t + ' · ' : '') + r.a + (r.ano ? ' · ' + r.ano : '') + (r.ok ? `<br><b>${esc(r.quem)} fez ${pt(r.p)}${r.eq !== null ? ' para o ' + LADO[r.eq] : ''}</b>` : r.pulou ? '<br><b>A turma pulou. Esta rodada não conta.</b>' : '<br>Ninguém acertou'); }
     $('tit').textContent = t;
     if (rev) { const [a, b] = s.split('<br>'); $('sub').innerHTML = esc(a) + '<br>' + b; } else $('sub').textContent = s;
     $('tit').style.fontSize = t.length > 46 ? '3rem' : t.length > 26 ? '3.8rem' : '';
+    const vt = g.podeVotar() ? g.placarVotos() : null; $('voto').hidden = !vt || !vt.l.length;
+    if (vt && vt.l.length) $('voto').innerHTML = `<b>${vt.l.length >= vt.p ? 'Vai pular depois desta resposta' : 'Pular a música?'}</b><span>${vt.l.map(av).join('')}${'<i class="av falta"></i>'.repeat(Math.max(0, vt.p - vt.l.length))}</span><em>${vt.l.length} de ${vt.p} ${vt.p === 1 ? 'voto' : 'votos'}</em>`;
     $('relogio').hidden = !(g.ate && (f === 'respondendo' || f === 'pedindo'));
     // mensagens: só mexe no que mudou, para a animação não recomeçar
     if (chatK !== g.k) { chatK = g.k; msgs.clear(); $('chat').innerHTML = ''; }

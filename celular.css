@@ -57,3 +57,5 @@ input[type=range]{flex:1;min-width:0;height:44px;accent-color:var(--creme);backg
 #status:not(:empty){position:sticky;bottom:0;background:var(--preto);padding:12px 16px;text-align:center;font-weight:700}
 
 .grupo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;min-height:44px}.grupo+.ops{margin-top:0}.grupo .lin{width:auto;padding:8px 0}.quantas{margin-top:12px;font-weight:700}
+
+.voto{border:2px solid var(--creme);background:none;color:var(--creme);width:100%}.voto[aria-pressed=true]{background:var(--creme);color:var(--preto)}.voto small{display:block;margin-top:3px;font-weight:500;font-size:14px}
