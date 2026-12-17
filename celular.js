@@ -23,7 +23,7 @@
         <div><label for="nome">Seu nome</label><input id="nome" type="text" maxlength="14" autocomplete="off" value="${esc(B.lembra('nome') || '')}"></div>
         <p class="erro" id="er" role="alert">${esc(erro || '')}</p>
         <button class="pri">Entrar</button></form>
-      <div class="pe"><a href="tv.html"><button class="lin" type="button" tabindex="-1">Esta tela é a TV</button></a></div>`;
+      <div class="pe"><a href="../entrar/"><button class="lin" type="button" tabindex="-1">Tenho o código de outro jogo</button></a><a href="tv.html"><button class="lin" type="button" tabindex="-1">Esta tela é a TV</button></a></div>`;
     $('f').onsubmit = async (e) => {
       e.preventDefault(); const nome = $('nome').value.trim(), c = limpa($('cod').value), bt = $('f').querySelector('.pri');
       if (c.length < 4) return $('er').textContent = 'Digite o código de 4 letras que aparece na TV.';
@@ -114,17 +114,20 @@
     if (v.f === 'revelada') {
       const r = v.res;
       h = `<div class="meio">${r.capa ? `<div class="capa" style="background-image:url('${esc(r.capa)}')"></div>` : ''}<h2>${esc(r.filme ? r.f : r.t)}</h2><p>${esc((r.filme ? r.t + ' · ' : '') + r.a)}</p><p><b>${r.ok ? (r.quem === e.nome ? 'Você acertou e fez ' : esc(r.quem) + ' fez ') + pt(r.p) : 'Ninguém acertou'}</b></p>${e.adm ? `<button class="pri" data-a="prox">${v.rod >= c.rodadas ? 'Ver o resultado' : 'Próxima música'}</button>` : ''}</div>`;
+    } else if (e.esp) {
+      h = `<div class="meio"><h2>Você já está na sala!</h2><p>A partida já começou. Você entra ${v.rod >= c.rodadas ? 'na próxima partida' : 'na próxima música'}.</p></div>`;
     } else if (c.estilo === 'botao') {
       const t = v.ap ? 'Eu sei!' : v.f === 'respondendo' ? (minha ? 'Conferindo…' : esc(v.vez.n) + ' está respondendo') : v.bloq && v.f !== 'preparando' ? 'Espere outro tentar' : v.f === 'errou' ? 'Vai tocar de novo' : 'Prepare-se';
       h = `<div class="meio"><button id="apertar" ${v.ap ? '' : 'disabled'}>${t}</button>${v.dica ? botaoDica() : ''}</div>`;
     } else {
       h = `<div class="meio"><h2>${minha ? 'Conferindo…' : v.vez ? (v.f === 'pedindo' ? `${esc(v.vez.n)} está escolhendo o tempo` : `${esc(v.vez.n)} está tentando com ${v.seg} s`) : v.f === 'errou' ? 'Não foi dessa vez' : 'Prepare-se'}</h2><p>Fique de olho na TV.</p></div>`;
     }
-    app.innerHTML = h + (e.adm && v.f !== 'revelada' ? `<div class="pe">${v.f === 'preparando' ? '' : '<button class="lin" data-a="pula">Pular esta música</button>'}${sair()}</div>` : e.adm ? `<div class="pe">${sair()}</div>` : '');
+    app.innerHTML = h + (e.adm && v.f !== 'revelada' ? `<div class="pe">${btQR()}${v.f === 'preparando' ? '' : '<button class="lin" data-a="pula">Pular esta música</button>'}${sair()}</div>` : e.adm ? `<div class="pe">${btQR()}${sair()}</div>` : '');
     const b = $('apertar'); if (b) b.onpointerdown = (ev) => { ev.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = 'Foi!'; vibra(40); acao({ a: 'aperta' }); setTimeout(() => { if (v && v.ap && $('apertar') === b) desenha(); }, 2500); };
     if (b) b.onclick = (ev) => { if (ev.detail === 0) b.onpointerdown(ev); };   // teclado
   }
   const sair = () => confirma === 'lobby' ? '<button data-a="lobby">Encerrar mesmo</button><button class="lin" data-x="nao">Continuar jogando</button>' : '<button class="lin" data-x="lobby">Encerrar partida</button>';
+  const btQR = () => `<button class="lin" data-a="qr">${v.qr ? 'Esconder QR code da TV' : 'Mostrar QR code na TV'}</button>`;
   const btMenu = () => confirma === 'menu' ? '<button data-a="menu">Fechar a sala e ir ao menu</button><button class="lin" data-x="nao">Ficar aqui</button>' : '<button class="lin" data-x="menu">Voltar ao menu de jogos na TV</button>';
   const botaoDica = () => `<button data-a="dica">Pedir dica (vale metade dos pontos)</button>`;
   const relogio = () => v.falta !== null ? '<div class="relogio"><i></i></div>' : '';
@@ -194,7 +197,7 @@
   function telaFim() {
     telaK = 'fim'; const eq = v.cfg.formato === 'eq', o = v.jog.slice().sort((a, b) => b.p - a.p), emp = v.eqp[0] === v.eqp[1];
     const t = eq ? (emp ? 'Deu empate!' : LADO[v.eqp[0] > v.eqp[1] ? 0 : 1] + ' venceu!') : !o[0].p ? 'Ninguém pontuou' : o[1] && o[1].p === o[0].p ? 'Deu empate!' : o[0].eu ? 'Você venceu!' : esc(o[0].n) + ' venceu!';
-    app.innerHTML = `<h2>${t}</h2>${v.aviso ? `<p class="erro" role="alert">${esc(v.aviso)}</p>` : ''}${eq ? `<p><b>Lado A ${v.eqp[0]} × ${v.eqp[1]} Lado B</b></p>` : ''}<ul class="gente">${o.map((j) => `<li>${av(j.n, j.c)}${esc(j.n)}<b>${j.p}</b></li>`).join('')}</ul>${v.eu.adm ? '<button class="pri" data-a="inicia">Jogar de novo</button><button data-a="lobby">Mudar as regras</button>' + btMenu() : '<p>O administrador pode começar outra partida.</p>'}`;
+    app.innerHTML = `<h2>${t}</h2>${v.aviso ? `<p class="erro" role="alert">${esc(v.aviso)}</p>` : ''}${eq ? `<p><b>Lado A ${v.eqp[0]} × ${v.eqp[1]} Lado B</b></p>` : ''}<ul class="gente">${o.map((j) => `<li>${av(j.n, j.c)}${esc(j.n)}<b>${j.p}</b></li>`).join('')}</ul>${v.eu.adm ? '<button class="pri" data-a="inicia">Jogar de novo</button><button data-a="lobby">Mudar as regras</button>' + btQR() + btMenu() : '<p>O administrador pode começar outra partida.</p>'}`;
   }
 
   app.addEventListener('click', (ev) => {

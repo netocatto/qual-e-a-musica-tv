@@ -99,3 +99,9 @@ button:focus-visible{outline:.5rem solid #fff;outline-offset:.4rem}
 @keyframes msg{from{transform:translateY(3rem) scale(.6);opacity:0}}
 @keyframes dig{40%{opacity:1;transform:translateY(-.5rem)}80%{opacity:.3;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+
+/* QR code no canto, pedido pelo administrador no meio da partida */
+#canto{position:absolute;right:3.4rem;bottom:2.6rem;z-index:5;width:19rem;padding:1.2rem;border-radius:1.6rem;background:var(--creme);color:var(--preto);text-align:center;box-shadow:0 .6rem 2.4rem rgba(0,0,0,.45)}
+#canto svg{display:block;width:100%;height:auto}
+#canto b{display:block;margin-top:.6rem;font-size:3.4rem;line-height:1;font-weight:900;letter-spacing:.06em;color:var(--verm)}
+#canto span{display:block;margin-top:.3rem;font-size:1.15rem;font-weight:600}

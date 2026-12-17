@@ -4,7 +4,7 @@
   'use strict';
   const B = G.Base;
   const EXECS = 3, MAX = 30, PTS_BOTAO = 10;
-  const T = { pronta: 3000, pausa: 2500, errou: 2400, pedindo: 25000, revelada: 14000, admFora: 45000 };
+  const T = { pronta: 3000, pausa: 2500, errou: 2400, pedindo: 25000, revelada: 14000, admFora: 45000, qr: 45000 };
   const CORES = ['#f2b233', '#7fc6c2', '#f08a6b', '#b9d16f', '#e7a0c4', '#8fb4e8', '#d9c3a0', '#c9a3ee', '#6fcf97', '#f4d35e', '#ee9b9b', '#a5b1bd'];
   const ALVOS = { musica: 'Nome da música', artista: 'Nome do artista', filme: 'Filmes e séries' };
   const mistura = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -22,7 +22,11 @@
     j(uid) { return this.jog.find((x) => x.uid === uid); }
     on() { return this.jog.filter((x) => x.on); }
     unidade(j) { return this.cfg.formato === 'eq' ? 'eq' + j.eq : j.uid; }
-    unidadesOn() { return new Set(this.on().map((j) => this.unidade(j))); }
+    // quem chega no meio da partida espera: só entra de verdade na próxima música
+    ativos() { return this.jog.filter((x) => x.on && !x.esp); }
+    libera() { this.jog.forEach((j) => { j.esp = false; }); }
+    mostraQR(on) { clearTimeout(this._qr); this.qr = !!on; if (on) this._qr = setTimeout(() => { this.qr = false; this.d.mudou(); }, T.qr); this.d.mudou(); }
+    unidadesOn() { return new Set(this.ativos().map((j) => this.unidade(j))); }
     emJogo() { return this.fase !== 'lobby' && this.fase !== 'fim'; }
 
     // ------------------------------------------------------------ pessoas
@@ -34,7 +38,7 @@
       if (!j) {
         if (this.jog.length >= 16) return { erro: 'A sala está cheia.' };
         const cor = CORES.find((c) => !this.jog.some((x) => x.cor === c)) || CORES[this.jog.length % CORES.length];
-        j = { uid, pts: 0, eq: null, cor }; this.jog.push(j);
+        j = { uid, pts: 0, eq: null, cor, esp: this.emJogo() && this.fase !== 'preparando' }; this.jog.push(j);
         if (this.emJogo() && this.cfg.formato === 'eq') j.eq = this.conta(0) <= this.conta(1) ? 0 : 1;
       }
       j.nome = nome; j.on = true;
@@ -84,14 +88,14 @@
         if (this.jog.length < 2) { this.aviso = 'Para jogar em equipes é preciso ter pelo menos 2 pessoas.'; return this.d.mudou(); }
         if (!this.jog.every((j) => j.eq === 0 || j.eq === 1) || !this.conta(0) || !this.conta(1)) this.sorteiaEquipes();
       } else if (!this.jog.length) return;
-      this.aviso = ''; this.rod = 0; this.eqPts = [0, 0]; this.rep = [0, 0]; this.jog.forEach((j) => { j.pts = 0; });
+      this.aviso = ''; this.mostraQR(false); this.rod = 0; this.eqPts = [0, 0]; this.rep = [0, 0]; this.jog.forEach((j) => { j.pts = 0; });
       this.proxima();
     }
-    lobby() { this.semTempo(); this.d.para(); this.k++; this.zera(); this.fase = 'lobby'; this.rod = 0; this.d.mudou(); }
+    lobby() { this.semTempo(); this.d.para(); this.k++; this.zera(); this.fase = 'lobby'; this.rod = 0; this.libera(); this.mostraQR(false); }
     async proxima() {
       this.semTempo(); this.d.para();
       if (this.rod >= this.cfg.rodadas) return this.acaba();
-      this.rod++; this.zera(); const k = ++this.k; this.vai('preparando');
+      this.rod++; this.libera(); this.zera(); const k = ++this.k; this.vai('preparando');
       let m = null, fim = false; try { m = await this.d.sorteia(this.cfg, this.rod === 1); } catch (e) { this._erro = e && e.message; fim = !!(e && e.fim); }
       if (k !== this.k) return;
       if (!m && fim && this.rod > 1) { this.aviso = this._erro; this._erro = ''; this.rod--; return this.acaba(); }       // acabaram as músicas no meio: vale o placar
@@ -99,7 +103,7 @@
       this.m = m; this.vai('pronta'); this.d.som('pronta');
       this.espera(T.pronta, () => { if (this.cfg.estilo === 'botao') this.tocaBotao(); else { this.fila = this.montaFila(); this.passaVez(); } });
     }
-    acaba() { this.semTempo(); this.k++; this.vez = null; this.d.para(); this.d.som('fim'); this.vai('fim'); }
+    acaba() { this.semTempo(); this.libera(); this.k++; this.vez = null; this.d.para(); this.d.som('fim'); this.vai('fim'); }
 
     // ------------------------------------------------------------ chat da TV
     fala(j, o) { const b = Object.assign({ id: ++Jogo.n, uid: j.uid, nome: j.nome, cor: j.cor, eq: this.cfg.formato === 'eq' ? j.eq : null }, o); this.chat.push(b); return b; }
@@ -116,7 +120,7 @@
       });
     }
     podeApertar(j) {
-      if (this.cfg.estilo !== 'botao' || (this.fase !== 'tocando' && this.fase !== 'pausa')) return false;
+      if (j.esp || this.cfg.estilo !== 'botao' || (this.fase !== 'tocando' && this.fase !== 'pausa')) return false;
       return this.unidade(j) !== this.bloq || this.unidadesOn().size < 2;
     }
     aperta(j, k) {
@@ -128,8 +132,8 @@
     // ------------------------------------------------------------ estilo Leilão de tempo
     montaFila() {
       const r = this.rod - 1;
-      if (this.cfg.formato === 'eq') return [r % 2, (r + 1) % 2].map((e) => { const t = this.on().filter((j) => j.eq === e); return t.length ? t[this.rep[e]++ % t.length].uid : null; }).filter(Boolean);
-      const o = this.on(); return o.map((_, i) => o[(i + r) % o.length].uid);
+      if (this.cfg.formato === 'eq') return [r % 2, (r + 1) % 2].map((e) => { const t = this.ativos().filter((j) => j.eq === e); return t.length ? t[this.rep[e]++ % t.length].uid : null; }).filter(Boolean);
+      const o = this.ativos(); return o.map((_, i) => o[(i + r) % o.length].uid);
     }
     passaVez() {
       let u; do { u = this.fila.shift(); } while (u && !(this.j(u) || {}).on);
@@ -172,7 +176,7 @@
 
     // ------------------------------------------------------------ dicas
     podeDica(j) {
-      if (!this.cfg.dicas || this.dicas >= 2 || !this.m) return false;
+      if (j.esp || !this.cfg.dicas || this.dicas >= 2 || !this.m) return false;
       if (this.cfg.estilo === 'leilao') return this.vez === j.uid && ['pedindo', 'tocando', 'respondendo'].includes(this.fase);
       return (this.fase === 'tocando' || this.fase === 'pausa') && (this.execs > 0 || this.erros > 0) && this.podeApertar(j);
     }
@@ -198,6 +202,7 @@
       if (b.a === 'equipes' && this.fase === 'lobby' && this.cfg.formato === 'eq') { this.sorteiaEquipes(); this.d.som('vez'); return this.d.mudou(); }
       if (b.a === 'inicia') return this.inicia();
       if (b.a === 'lobby') return this.lobby();
+      if (b.a === 'qr' && this.fase !== 'lobby') return this.mostraQR(!this.qr);
       if (b.a === 'menu') return this.d.menu && this.d.menu();
       if (b.a === 'tira' && this.jog[b.i] && this.jog[b.i].uid !== uid) return this.tira(this.jog[b.i].uid);
       if (b.k !== this.k) return;
@@ -211,11 +216,11 @@
       const v = this.vez && this.j(this.vez), adm = this.j(this.adm);
       return {
         f: this.fase, k: this.k, cfg: this.cfg, rod: this.rod, aviso: uid === this.adm ? this.aviso || '' : '',
-        eu: { nome: j.nome, cor: j.cor, eq: j.eq, pts: j.pts, adm: uid === this.adm }, adm: adm && adm.nome,
+        eu: { nome: j.nome, cor: j.cor, eq: j.eq, pts: j.pts, adm: uid === this.adm, esp: !!j.esp }, adm: adm && adm.nome,
         jog: this.jog.map((x) => ({ n: x.nome, c: x.cor, e: x.eq, p: x.pts, on: !!x.on, eu: x === j ? 1 : 0 })), eqp: this.eqPts,
         vez: v ? { n: v.nome, e: v.eq, eu: v === j } : null, min: this.min, seg: this.seg, dicas: this.dicas,
         ap: this.podeApertar(j), dica: this.podeDica(j), bloq: this.cfg.estilo === 'botao' && this.bloq === this.unidade(j) && this.unidadesOn().size > 1,
-        falta: this.ate ? Math.max(0, this.ate - Date.now()) : null, res: this.res,
+        qr: !!this.qr, falta: this.ate ? Math.max(0, this.ate - Date.now()) : null, res: this.res,
       };
     }
     guarda() { return { cfg: this.cfg, jog: this.jog.map((j) => Object.assign({}, j, { on: false })), adm: this.adm, rod: this.rod, eqPts: this.eqPts, rep: this.rep, fase: this.fase }; }

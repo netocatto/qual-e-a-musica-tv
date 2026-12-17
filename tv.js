@@ -104,7 +104,7 @@
   }
 
   // ------------------------------------------------------------ sala
-  const novoCodigo = () => { const A = 'ABCDEFGHJKMNPQRTUVWXYZ', N = '23456789', r = (x) => x[Math.floor(Math.random() * x.length)]; return r(A) + r(A) + r(A) + r(N); };
+  const novoCodigo = () => { const A = 'ABCDEFGHJKMNPQRTUVWXYZ', N = '23456789', r = (x) => x[Math.floor(Math.random() * x.length)]; return 'M' + r(A) + r(A) + r(N); };   // M de música: a página /entrar usa a primeira letra para saber o jogo
   const base = () => 'salas/' + cod;
   let fila = {}, marcado = false; const enviado = {};
   function envia(p, v) {
@@ -124,7 +124,7 @@
     const v = jogo.ve(uid), semT = JSON.stringify(Object.assign({}, v, { falta: v.falta ? Math.round(v.falta / 1500) : v.falta }));
     if (!forca && enviado[uid] === semT) return; enviado[uid] = semT; v.n = Date.now(); envia(uid + '/s', JSON.stringify(v));
   }
-  function antiga() { let s = null; try { s = JSON.parse(B.lembra('sala')); } catch { } return s && s.cod && Date.now() - s.em < 3 * 3600e3 ? s : null; }
+  function antiga() { let s = null; try { s = JSON.parse(B.lembra('sala')); } catch { } return s && s.cod && s.cod[0] === 'M' && Date.now() - s.em < 3 * 3600e3 ? s : null; }
 
   async function abre(volta) {
     $('erro').textContent = 'Abrindo a sala…'; $('nova').disabled = $('volta').disabled = true;
@@ -145,7 +145,8 @@
     if (volta) jogo.retoma(antiga().s);
     const site = new URL('./', location.href).href, link = site + '?sala=' + cod;
     const q = window.qrcode(0, 'M'); q.addData(link); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace(/fill="white"/g, 'fill="none"').replace(/fill="black"/g, 'fill="#17110f"');
-    $('url').textContent = site.replace(/^https?:\/\//, '').replace(/\/$/, ''); $('cod').textContent = cod; $('sala').innerHTML = 'Para entrar, código <b>' + cod + '</b>';
+    const ent = new URL('../entrar', site).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(link); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod + '</b><span>' + esc(ent) + '</span>';
+    $('url').textContent = ent; $('cod').textContent = cod; $('sala').innerHTML = 'Para entrar, código <b>' + cod + '</b>';
 
     db.onChildAdded(base() + '/presenca', (u) => jogo.presenca(u, true));
     db.onChildRemoved(base() + '/presenca', (u) => jogo.presenca(u, false));
@@ -178,7 +179,7 @@
 
   function desenha() {
     const g = jogo, c = g.cfg, f = g.fase, eq = c.formato === 'eq', A = window.ACERVO;
-    $('tela').dataset.fase = f; $('abrir').hidden = true; $('lobby').hidden = f !== 'lobby'; $('fim').hidden = f !== 'fim'; $('jogo').hidden = f === 'lobby' || f === 'fim';
+    $('tela').dataset.fase = f; $('canto').hidden = !g.qr; $('abrir').hidden = true; $('lobby').hidden = f !== 'lobby'; $('fim').hidden = f !== 'fim'; $('jogo').hidden = f === 'lobby' || f === 'fim';
     if (f === 'lobby') {
       const que = c.alvo === 'filme' ? '' : c.playlist ? 'playlist ' + c.playlist.nome : [c.cats.length > 6 ? c.cats.length + ' estilos' : c.cats.map((k) => A.cats[k]).join(', ') || 'todos os estilos', c.decs.map((k) => A.decadas[k]).join(', ')].filter(Boolean).join(' · ');
       $('resumo').innerHTML = g.jog.length ? `<b>${c.estilo === 'botao' ? 'Botão' : 'Leilão de tempo'}</b> · ${esc(window.ALVOS[c.alvo])} · ${eq ? 'duas equipes' : 'cada um por si'} · ${c.rodadas} ${c.rodadas === 1 ? 'rodada' : 'rodadas'}<br>${esc(que)}${g.aviso ? '<br><b>' + esc(g.aviso) + '</b>' : ''}` : 'O primeiro a entrar é o administrador e escolhe como vai ser a partida.';
