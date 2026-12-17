@@ -1474,7 +1474,121 @@ La Bicicleta|Carlos Vives|2016
 Colgando en Tus Manos|Carlos Baute|2008
 Querida|Juan Gabriel|1984
 Me Va a Extrañar|Ricardo Montaner|1991
+`),
+    lista('umso', `
+Video Killed the Radio Star|The Buggles|1979
+My Sharona|The Knack|1979
+Come On Eileen|Dexys Midnight Runners|1982
+99 Luftballons|Nena|1983
+I'm Gonna Be (500 Miles)|The Proclaimers|1988
+Don't Worry Be Happy|Bobby McFerrin|1988
+Groove Is in the Heart|Deee-Lite|1990
+I'm Too Sexy|Right Said Fred|1991
+Informer|Snow|1992
+Cotton Eye Joe|Rednex|1994
+Lovefool|The Cardigans|1996
+Tubthumping|Chumbawamba|1997
+Closing Time|Semisonic|1998
+You Get What You Give|New Radicals|1998
+Kiss Me|Sixpence None the Richer|1997
+Mambo No. 5 (A Little Bit of...)|Lou Bega|1999
+Who Let the Dogs Out|Baha Men|2000
+Teenage Dirtbag|Wheatus|1999
+Because I Got High|Afroman|2001
+All the Things She Said|t.A.T.u.|2002
+Stacy's Mom|Fountains of Wayne|2003
+You're Beautiful|James Blunt|2004
+Bad Day|Daniel Powter|2005
+Hey There Delilah|Plain White T's|2005
+Gangnam Style|PSY|2012
+Harlem Shake|Baauer|2012
+The Fox (What Does the Fox Say?)|Ylvis|2013
+Let Her Go|Passenger|2012
+Rude|MAGIC!|2013
+Take Me to Church|Hozier|2013
+Maniac|Michael Sembello|1983
+Spirit in the Sky|Norman Greenbaum|1969
+In the Summertime|Mungo Jerry|1970
+Black Betty|Ram Jam|1977
+Afternoon Delight|Starland Vocal Band|1976
+Pop Muzik|M|1979
+Sunglasses at Night|Corey Hart|1984
+Axel F|Crazy Frog|2005
+I Melt with You|Modern English|1982
+Relax|Frankie Goes to Hollywood|1983
+Life Is a Highway|Tom Cochrane|1991
+Breakfast at Tiffany's|Deep Blue Something|1995
+One of Us|Joan Osborne|1995
+Missing|Everything But the Girl|1994
+Save Tonight|Eagle-Eye Cherry|1997
+Mmm Mmm Mmm Mmm|Crash Test Dummies|1993
+Absolutely (Story of a Girl)|Nine Days|2000
+A Thousand Miles|Vanessa Carlton|2002
+Butterfly|Crazy Town|2000
+Lambada|Kaoma|1989
+Riptide|Vance Joy|2013
+Walking on Sunshine|Katrina & The Waves|1985
+Turning Japanese|The Vapors|1980
+A Cera|O Surto|2000
+Florentina|Tiririca|1996
+Kátia Flávia, a Godiva do Irajá|Fausto Fawcett|1987
+Tic Tic Nervoso|Magazine|1983
+Adelaide|Inimigos do Rei|1989
+Totalmente Demais|Hanói Hanói|1986
+Perdidos na Selva|Gang 90|1981
+Caneta Azul|Manoel Gomes|2019
+Jenifer|Gabriel Diniz|2018
 `));
+  // De quem ficou conhecido por uma música só, mas que já está em outro estilo: entra também em One hit wonders
+  const UMSO = `
+Ice Ice Baby|Vanilla Ice
+What's Up?|4 Non Blondes
+Macarena|Los del Río
+What Is Love|Haddaway
+Scatman (ski-ba-bop-ba-dop-bop)|Scatman John
+Bitter Sweet Symphony|The Verve
+Torn|Natalie Imbruglia
+Barbie Girl|Aqua
+Blue (Da Ba Dee)|Eiffel 65
+Aserejé|Las Ketchup
+Dragostea Din Tei|O-Zone
+Pumped Up Kicks|Foster the People
+Somebody That I Used to Know|Gotye
+Call Me Maybe|Carly Rae Jepsen
+Waves|Mr. Probz
+Dance Monkey|Tones And I
+Funkytown|Lipps Inc.
+Kung Fu Fighting|Carl Douglas
+Born to Be Alive|Patrick Hernandez
+Ring My Bell|Anita Ward
+Play That Funky Music|Wild Cherry
+Don't Leave Me This Way|Thelma Houston
+It's Raining Men|The Weather Girls
+Tainted Love|Soft Cell
+Take on Me|a-ha
+The Final Countdown|Europe
+Mr. Saxobeat|Alexandra Stan
+Infinity|Guru Josh Project
+Freed from Desire|Gala
+Primeiros Erros|Kiko Zambianchi
+Morango do Nordeste|Lairton e Seus Teclados
+Xibom Bombom|As Meninas
+Menina Veneno|Ritchie
+Trem-Bala|Ana Vilela
+Lepo Lepo|Psirico
+Minha Mulher Não Deixa Não|Reginho
+Um Morto Muito Louco|Jack & Chocolate
+Nuvem Passageira|Hermes Aquino
+Vagalumes|Pollo
+Ela Só Pensa em Beijar|MC Leozinho
+Rebolation|Parangolé
+Na Rua, na Chuva, na Fazenda|Hyldon
+Sonho de Ícaro|Biafra
+Estoy Enamorado|Donato & Estéfano
+Onda Onda (Olha a Onda)|Tchakabum
+Uma Bomba|Braga Boys
+`.trim().split('\n');
+  MUSICAS.forEach((m) => { if (m.cat === 'umso' || UMSO.includes(m.t + '|' + m.a)) m.umso = true; });
 
   // Filmes e séries: Nome mostrado|outros nomes aceitos (;)|Música|Artista|Ano do filme
   const FILMES = `
@@ -1575,8 +1689,9 @@ Táxi Driver|Taxi Driver|||1976
     musicas: MUSICAS,
     filmes: FILMES.filter((x) => x.t),
     nomesFilmes: FILMES.map((x) => ({ n: x.f, al: x.al })).concat(FILMES_EXTRA.map((n) => ({ n, al: [] }))),
-    cats: { raiz: 'Sertanejo raiz', romantico: 'Sertanejo anos 80 e 90', universitario: 'Sertanejo universitário', atual: 'Sertanejo atual', rocknac: 'Rock nacional', popnac: 'Pop nacional', mpb: 'MPB e bossa nova', romnac: 'Românticas e jovem guarda', samba: 'Samba', pagode: 'Pagode', axe: 'Axé', forro: 'Forró e piseiro', reggaerap: 'Reggae e rap nacional', funk: 'Funk', rockcl: 'Rock clássico', rocknovo: 'Rock anos 90 em diante', pop: 'Pop internacional', dance: 'Disco e dance', rap: 'Rap e R&B', latina: 'Latinas' },
-    grupos: { Brasil: ['raiz', 'romantico', 'universitario', 'atual', 'rocknac', 'popnac', 'mpb', 'romnac', 'samba', 'pagode', 'axe', 'forro', 'reggaerap', 'funk'], Internacional: ['rockcl', 'rocknovo', 'pop', 'dance', 'rap', 'latina'] },
+    cats: { raiz: 'Sertanejo raiz', romantico: 'Sertanejo anos 80 e 90', universitario: 'Sertanejo universitário', atual: 'Sertanejo atual', rocknac: 'Rock nacional', popnac: 'Pop nacional', mpb: 'MPB e bossa nova', romnac: 'Românticas e jovem guarda', samba: 'Samba', pagode: 'Pagode', axe: 'Axé', forro: 'Forró e piseiro', reggaerap: 'Reggae e rap nacional', funk: 'Funk', rockcl: 'Rock clássico', rocknovo: 'Rock anos 90 em diante', pop: 'Pop internacional', dance: 'Disco e dance', rap: 'Rap e R&B', latina: 'Latinas', umso: 'One hit wonders' },
+    grupos: { Brasil: ['raiz', 'romantico', 'universitario', 'atual', 'rocknac', 'popnac', 'mpb', 'romnac', 'samba', 'pagode', 'axe', 'forro', 'reggaerap', 'funk'], Internacional: ['rockcl', 'rocknovo', 'pop', 'dance', 'rap', 'latina'], Especial: ['umso'] },
+    tem: (m, cats) => !cats.length || cats.includes(m.cat) || (m.umso && cats.includes('umso')),
     decadas: { 70: 'Até os anos 70', 80: 'Anos 80', 90: 'Anos 90', 2000: 'Anos 2000', 2010: '2010 em diante' },
     decada: (ano) => ano < 1980 ? '70' : ano < 1990 ? '80' : ano < 2000 ? '90' : ano < 2010 ? '2000' : '2010',
   };

@@ -61,7 +61,7 @@
       if (!listas[id].length) throw new Error('Essa playlist não tem músicas com prévia disponível.');
       return listas[id];
     }
-    return A.musicas.filter((m) => (!cfg.cats.length || cfg.cats.includes(m.cat)) && (!cfg.decs.length || cfg.decs.includes(A.decada(m.ano))));
+    return A.musicas.filter((m) => A.tem(m, cfg.cats) && (!cfg.decs.length || cfg.decs.includes(A.decada(m.ano))));
   }
   const acabou = () => Object.assign(new Error('Acabaram as músicas novas dessas escolhas nesta sala. Escolha outros estilos ou épocas.'), { fim: true });
   async function sorteia(cfg, nova) {
