@@ -1,15 +1,35 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Popularidade do acervo</title>
 <style>body{font:14px/1.4 system-ui;margin:16px}pre{white-space:pre-wrap;word-break:break-all;font-size:11px}</style>
 <h1>Popularidade do acervo no Deezer</h1><p id="p">Começando…</p><pre id="out"></pre>
-<script src="musicas.js?v=17"></script><script src="base.js?v=17"></script>
+<script src="musicas.js?v=18"></script><script src="base.js?v=18"></script>
 <script>
-// Ferramenta de manutenção: mede o "rank" do Deezer de cada item do acervo (usado para fácil, médio e difícil)
+// Ferramenta de manutenção: mede no Deezer a fama de cada item do acervo (o maior "rank" entre as versões que valem)
+// e separa fácil, médio e difícil em cada estilo. O resultado vai para gera_popular.js.
 (async () => {
-  const A = ACERVO, l = A.musicas.concat(A.filmes), r = new Array(l.length).fill(-1), fila = l.map((m, i) => i); let n = 0;
+  const A = ACERVO, B = Base, l = A.musicas.concat(A.filmes), r = new Array(l.length).fill(-1), fila = l.map((m, i) => i); let n = 0;
+  const vale = (item, x) => {
+    if (B.RUIM.test(x.title) || B.RUIM.test(x.album && x.album.title)) return false;
+    const a = B.norm(x.artist.name), art = B.norm(item.a); if (!(a.includes(art) || art.includes(a))) return false;
+    const v = B.variantes(x.title), t = B.variantes(item.t);
+    return v.some((y) => t.some((z) => B.semelhanca(y, z) >= .9)) || (item.f && v.some((y) => t.some((z) => y.includes(z))));
+  };
+  const mede = async (item) => {
+    let m = 0;
+    for (const q of [`artist:"${item.a}" track:"${item.t.replace(/"/g, '')}"`, item.t.replace(/[()"]/g, ' ') + ' ' + item.a]) {
+      const res = await B.dz('search', { q, limit: 25 }); (res.data || []).forEach((x) => { if (vale(item, x)) m = Math.max(m, x.rank || 0); });
+    }
+    return m;
+  };
   await Promise.all([1, 2, 3, 4].map(async () => { while (fila.length) { const i = fila.shift();
-    try { const x = await Base.acha(l[i]); r[i] = x ? x.rank || 0 : 0; } catch (e) { r[i] = -1; }
-    document.getElementById('p').textContent = `${++n} de ${l.length}`; await new Promise((ok) => setTimeout(ok, 300)); } }));
+    try { r[i] = await mede(l[i]); } catch (e) { r[i] = -1; }
+    document.getElementById('p').textContent = `${++n} de ${l.length}`; await new Promise((ok) => setTimeout(ok, 200)); } }));
+  // em cada estilo (e nos filmes): terço mais famoso = fácil (1), meio = médio (2), resto = difícil (3); sem medida = 0
+  const niv = new Array(l.length).fill(0), g = {};
+  l.forEach((m, i) => { if (r[i] > 0) (g[m.cat] = g[m.cat] || []).push(i); });
+  Object.values(g).forEach((ix) => { ix.sort((a, b) => r[b] - r[a]); ix.forEach((i, k) => { niv[i] = k < ix.length / 3 ? 1 : k < ix.length * 2 / 3 ? 2 : 3; }); });
+  const ALF = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'; let s = '';
+  for (let i = 0; i < l.length; i += 3) s += ALF[niv[i] * 16 + (niv[i + 1] || 0) * 4 + (niv[i + 2] || 0)];
   document.getElementById('p').textContent = 'PRONTO ' + l.length;
-  document.getElementById('out').textContent = 'R=' + r.map((v) => v < 0 ? 'x' : Math.round(v / 1000).toString(36)).join(',');
+  document.getElementById('out').textContent = 'N=' + s;
 })();
 </script></html>

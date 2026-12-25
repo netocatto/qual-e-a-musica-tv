@@ -5783,6 +5783,8 @@ Táxi Driver|Taxi Driver|||1976
     cats: { raiz: 'Sertanejo raiz', romantico: 'Sertanejo anos 80 e 90', universitario: 'Sertanejo universitário', atual: 'Sertanejo atual', rocknac: 'Rock nacional', popnac: 'Pop nacional', mpb: 'MPB e bossa nova', romnac: 'Românticas e jovem guarda', samba: 'Samba', pagode: 'Pagode', axe: 'Axé', forro: 'Forró e piseiro', reggaerap: 'Reggae e rap nacional', funk: 'Funk', rockcl: 'Rock clássico', rocknovo: 'Rock anos 90 em diante', pop: 'Pop internacional', dance: 'Disco e dance', rap: 'Rap e R&B', latina: 'Latinas', umso: 'One hit wonders' },
     grupos: { Brasil: ['raiz', 'romantico', 'universitario', 'atual', 'rocknac', 'popnac', 'mpb', 'romnac', 'samba', 'pagode', 'axe', 'forro', 'reggaerap', 'funk'], Internacional: ['rockcl', 'rocknovo', 'pop', 'dance', 'rap', 'latina'], Especial: ['umso'] },
     tem: (m, cats) => !cats.length || cats.includes(m.cat) || (m.umso && cats.includes('umso')),
+    dificuldades: { todas: 'Todas', facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' },
+    nivel: (m, d) => !d || d === 'todas' || !m.niv || m.niv === d,   // m.niv vem de popular.js
     decadas: { 70: 'Até os anos 70', 80: 'Anos 80', 90: 'Anos 90', 2000: 'Anos 2000', 2010: '2010 em diante' },
     decada: (ano) => ano < 1980 ? '70' : ano < 1990 ? '80' : ano < 2000 ? '90' : ano < 2010 ? '2000' : '2010',
   };
