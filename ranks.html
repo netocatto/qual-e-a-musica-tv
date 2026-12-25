@@ -23,7 +23,7 @@
     for (let i = 0; i < 3; i++) {
       try { const r = await (await fetch(u)).json(), ps = Object.values((r.query && r.query.pages) || {}).sort((a, b) => a.index - b.index);
         const p = ps.find((p) => parece(p.title.replace(/\s*\([^)]*\)\s*$/, ''), titulo)); return p ? 1 + ((p.langlinks || []).length) : 0;
-      } catch (e) { await dorme(1500); }
+      } catch (e) { await dorme(3000); }
     }
     return 0;
   }
@@ -45,10 +45,13 @@
     o.a = art[ka];
     return o;
   }
+  // ?refaz=1: mede de novo, com mais calma, o que veio zerado (o Deezer ou a Wikipédia podem ter recusado por excesso de pedidos)
+  const REFAZ = new URLSearchParams(location.search).get('refaz'), CALMA = REFAZ ? 700 : 250;
+  if (REFAZ) l.forEach((m, i) => { if (D[i] && (D[i].r <= 0 || !D[i].a)) delete D[i]; });
   const fila = l.map((m, i) => i).filter((i) => !D[i]); let n = l.length - fila.length;
-  await Promise.all([1, 2, 3, 4].map(async () => { while (fila.length) { const i = fila.shift();
+  await Promise.all((REFAZ ? [1, 2] : [1, 2, 3, 4]).map(async () => { while (fila.length) { const i = fila.shift();
     try { D[i] = await mede(l[i]); } catch (e) { D[i] = { r: -1, c: 0, f: 0, w: 0, a: 0 }; }
-    if (++n % 50 === 0) salva(); $('p').textContent = `${n} de ${l.length}`; await dorme(250); } }));
+    if (++n % 50 === 0) salva(); $('p').textContent = `${n} de ${l.length}`; await dorme(CALMA); } }));
   salva();
   // posição de cada sinal dentro do estilo (0 = menos, 1 = mais) e média ponderada
   const PESO = { r: .25, c: .2, f: .1, a: .2, w: .25 }, PESO_F = { r: .3, c: 0, f: .1, a: .1, w: .5 };
