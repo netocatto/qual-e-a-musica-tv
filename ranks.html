@@ -1,35 +1,64 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Popularidade do acervo</title>
 <style>body{font:14px/1.4 system-ui;margin:16px}pre{white-space:pre-wrap;word-break:break-all;font-size:11px}</style>
-<h1>Popularidade do acervo no Deezer</h1><p id="p">Começando…</p><pre id="out"></pre>
+<h1>Popularidade do acervo</h1><p id="p">Começando…</p><pre id="out"></pre>
 <script src="musicas.js?v=18"></script><script src="base.js?v=18"></script>
 <script>
-// Ferramenta de manutenção: mede no Deezer a fama de cada item do acervo (o maior "rank" entre as versões que valem)
-// e separa fácil, médio e difícil em cada estilo. O resultado vai para gera_popular.js.
+// Ferramenta de manutenção: mede a fama de cada item do acervo por vários sinais, para não depender só do que se ouve hoje:
+//  ouvintes hoje  = maior "rank" do Deezer entre as versões da própria música
+//  regravações    = quantos artistas diferentes gravaram uma música com o mesmo nome (clássicos têm muitas)
+//  fãs do artista = fãs do artista no Deezer (quem fez sucesso no passado continua com muitos fãs)
+//  enciclopédia   = em quantas línguas a música (ou o filme) tem artigo na Wikipédia (sucessos, discos de ouro e clássicos têm)
+// Em cada estilo cada sinal vira uma posição de 0 a 1; a média ponderada separa fácil, médio e difícil.
+// Guarda o andamento no navegador: se fechar, continua de onde parou. O resultado vai para gera_popular.js.
 (async () => {
-  const A = ACERVO, B = Base, l = A.musicas.concat(A.filmes), r = new Array(l.length).fill(-1), fila = l.map((m, i) => i); let n = 0;
-  const vale = (item, x) => {
-    if (B.RUIM.test(x.title) || B.RUIM.test(x.album && x.album.title)) return false;
-    const a = B.norm(x.artist.name), art = B.norm(item.a); if (!(a.includes(art) || art.includes(a))) return false;
-    const v = B.variantes(x.title), t = B.variantes(item.t);
-    return v.some((y) => t.some((z) => B.semelhanca(y, z) >= .9)) || (item.f && v.some((y) => t.some((z) => y.includes(z))));
-  };
-  const mede = async (item) => {
-    let m = 0;
-    for (const q of [`artist:"${item.a}" track:"${item.t.replace(/"/g, '')}"`, item.t.replace(/[()"]/g, ' ') + ' ' + item.a]) {
-      const res = await B.dz('search', { q, limit: 25 }); (res.data || []).forEach((x) => { if (vale(item, x)) m = Math.max(m, x.rank || 0); });
+  const A = ACERVO, B = Base, l = A.musicas.concat(A.filmes), $ = (i) => document.getElementById(i);
+  const CH = 'pop3_' + l.length; let D = {}; try { D = JSON.parse(localStorage.getItem(CH)) || {}; } catch (e) { }
+  const salva = () => { try { localStorage.setItem(CH, JSON.stringify(D)); } catch (e) { } };
+  const BR = new Set(A.grupos.Brasil), fas = {}, dorme = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const parece = (a, b) => { const v = B.variantes(a), t = B.variantes(b); return v.some((y) => t.some((z) => B.semelhanca(y, z) >= .88)); };
+  const doArtista = (item, x) => { const a = B.norm(x.artist.name), art = B.norm(item.a); return a.includes(art) || art.includes(a); };
+  async function wiki(lang, busca, titulo) {
+    const u = `https://${lang}.wikipedia.org/w/api.php?` + new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrsearch: busca, gsrlimit: 4, prop: 'langlinks', lllimit: 500 });
+    for (let i = 0; i < 3; i++) {
+      try { const r = await (await fetch(u)).json(), ps = Object.values((r.query && r.query.pages) || {}).sort((a, b) => a.index - b.index);
+        const p = ps.find((p) => parece(p.title.replace(/\s*\([^)]*\)\s*$/, ''), titulo)); return p ? 1 + ((p.langlinks || []).length) : 0;
+      } catch (e) { await dorme(1500); }
     }
-    return m;
-  };
+    return 0;
+  }
+  async function mede(item) {
+    const o = { r: 0, c: 0, f: 0, w: 0 }, artistas = new Set(); let aid = null;
+    for (const q of [`track:"${item.t.replace(/"/g, '')}"`, `artist:"${item.a}" track:"${item.t.replace(/"/g, '')}"`]) {
+      const res = await B.dz('search', { q, limit: 100 });
+      (res.data || []).forEach((x) => {
+        if (B.RUIM.test(x.title) || B.RUIM.test(x.album && x.album.title) || !parece(x.title, item.t)) return;
+        artistas.add(B.norm(x.artist.name));
+        if (doArtista(item, x)) { o.r = Math.max(o.r, x.rank || 0); if (!aid) aid = x.artist.id; }
+      });
+    }
+    o.c = artistas.size;
+    if (aid) { if (fas[aid] === undefined) { try { fas[aid] = (await B.dz('artist/' + aid, {})).nb_fan || 0; } catch (e) { fas[aid] = 0; } } o.f = fas[aid]; }
+    o.w = item.f ? await wiki('pt', item.f + ' filme', item.f) : await wiki(BR.has(item.cat) ? 'pt' : 'en', item.t + ' ' + item.a, item.t);
+    return o;
+  }
+  const fila = l.map((m, i) => i).filter((i) => !D[i]); let n = l.length - fila.length;
   await Promise.all([1, 2, 3, 4].map(async () => { while (fila.length) { const i = fila.shift();
-    try { r[i] = await mede(l[i]); } catch (e) { r[i] = -1; }
-    document.getElementById('p').textContent = `${++n} de ${l.length}`; await new Promise((ok) => setTimeout(ok, 200)); } }));
-  // em cada estilo (e nos filmes): terço mais famoso = fácil (1), meio = médio (2), resto = difícil (3); sem medida = 0
-  const niv = new Array(l.length).fill(0), g = {};
-  l.forEach((m, i) => { if (r[i] > 0) (g[m.cat] = g[m.cat] || []).push(i); });
-  Object.values(g).forEach((ix) => { ix.sort((a, b) => r[b] - r[a]); ix.forEach((i, k) => { niv[i] = k < ix.length / 3 ? 1 : k < ix.length * 2 / 3 ? 2 : 3; }); });
+    try { D[i] = await mede(l[i]); } catch (e) { D[i] = { r: -1, c: 0, f: 0, w: 0 }; }
+    if (++n % 50 === 0) salva(); $('p').textContent = `${n} de ${l.length}`; await dorme(250); } }));
+  salva();
+  // posição de cada sinal dentro do estilo (0 = menos, 1 = mais) e média ponderada
+  const PESO = { r: .3, c: .25, f: .15, w: .3 }, PESO_F = { r: .35, c: 0, f: .15, w: .5 };
+  const g = {}; l.forEach((m, i) => { if (D[i] && D[i].r >= 0 && (D[i].r || D[i].w || D[i].c)) (g[m.cat] = g[m.cat] || []).push(i); });
+  const nota = {}, niv = new Array(l.length).fill(0);
+  Object.values(g).forEach((ix) => {
+    const pos = {}; ['r', 'c', 'f', 'w'].forEach((k) => { const s = ix.slice().sort((a, b) => D[a][k] - D[b][k]); s.forEach((i, j) => { let a = j; while (a > 0 && D[s[a - 1]][k] === D[i][k]) a--; (pos[i] = pos[i] || {})[k] = s.length > 1 ? a / (s.length - 1) : .5; }); });
+    ix.forEach((i) => { const P = l[i].f ? PESO_F : PESO; nota[i] = Object.keys(P).reduce((t, k) => t + P[k] * pos[i][k], 0); });
+    ix.sort((a, b) => nota[b] - nota[a]).forEach((i, k) => { niv[i] = k < ix.length / 3 ? 1 : k < ix.length * 2 / 3 ? 2 : 3; });
+  });
   const ALF = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'; let s = '';
   for (let i = 0; i < l.length; i += 3) s += ALF[niv[i] * 16 + (niv[i + 1] || 0) * 4 + (niv[i + 2] || 0)];
-  document.getElementById('p').textContent = 'PRONTO ' + l.length;
-  document.getElementById('out').textContent = 'N=' + s;
+  const amostra = (k) => l.map((m, i) => [m, i]).filter(([m, i]) => niv[i] === k && (m.cat === 'samba' || m.cat === 'pop')).slice(0, 25).map(([m, i]) => `${m.t} - ${m.a} [r${Math.round(D[i].r / 1000)} c${D[i].c} f${Math.round(D[i].f / 1000)}k w${D[i].w}]`).join('\n');
+  $('p').textContent = 'PRONTO ' + l.length;
+  $('out').textContent = 'N=' + s + '\n\nFÁCIL\n' + amostra(1) + '\n\nDIFÍCIL\n' + amostra(3);
 })();
 </script></html>
