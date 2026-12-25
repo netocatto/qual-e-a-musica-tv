@@ -9,7 +9,8 @@ for (const c of s) { const v = ALF.indexOf(c); if (v < 0) throw new Error('letra
 if (Math.ceil(l.length / 3) !== s.length) throw new Error(`tamanhos diferentes: ${s.length * 3} níveis, ${l.length} itens`);
 const grupos = { facil: [], medio: [], dificil: [] }, nomes = [null, 'facil', 'medio', 'dificil'];
 l.forEach((m, i) => { if (niv[i]) grupos[nomes[niv[i]]].push((m.f ? m.f + '|' : '') + m.t + '|' + m.a); });
-fs.writeFileSync('popular.js', `// Fácil, médio e difícil de cada item, pela fama no Deezer dentro do seu estilo (medida com ranks.html, de qualquer época).
+fs.writeFileSync('popular.js', `// Fácil, médio e difícil de cada item, pela fama dentro do seu estilo, de qualquer época (medida com ranks.html: ouvintes no Deezer,
+// regravações, fãs do artista e artigos da música e do artista na Wikipédia).
 // Itens que não estão aqui (incluídos depois) entram em todas as dificuldades.
 (function (G) {
   'use strict';
