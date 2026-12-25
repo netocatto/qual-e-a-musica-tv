@@ -1,0 +1,15 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Popularidade do acervo</title>
+<style>body{font:14px/1.4 system-ui;margin:16px}pre{white-space:pre-wrap;word-break:break-all;font-size:11px}</style>
+<h1>Popularidade do acervo no Deezer</h1><p id="p">Começando…</p><pre id="out"></pre>
+<script src="musicas.js?v=17"></script><script src="base.js?v=17"></script>
+<script>
+// Ferramenta de manutenção: mede o "rank" do Deezer de cada item do acervo (usado para fácil, médio e difícil)
+(async () => {
+  const A = ACERVO, l = A.musicas.concat(A.filmes), r = new Array(l.length).fill(-1), fila = l.map((m, i) => i); let n = 0;
+  await Promise.all([1, 2, 3, 4].map(async () => { while (fila.length) { const i = fila.shift();
+    try { const x = await Base.acha(l[i]); r[i] = x ? x.rank || 0 : 0; } catch (e) { r[i] = -1; }
+    document.getElementById('p').textContent = `${++n} de ${l.length}`; await new Promise((ok) => setTimeout(ok, 300)); } }));
+  document.getElementById('p').textContent = 'PRONTO ' + l.length;
+  document.getElementById('out').textContent = 'R=' + r.map((v) => v < 0 ? 'x' : Math.round(v / 1000).toString(36)).join(',');
+})();
+</script></html>
