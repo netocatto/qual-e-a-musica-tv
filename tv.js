@@ -55,15 +55,15 @@
   const listas = {};
   async function candidatas(cfg) {
     const A = window.ACERVO;
-    if (cfg.alvo === 'filme') return A.filmes;
+    if (cfg.alvo === 'filme') return A.filmes.filter((m) => A.nivel(m, cfg.dif));
     if (cfg.playlist) {
       const id = cfg.playlist.id; if (!listas[id]) listas[id] = await B.playlist(id);
       if (!listas[id].length) throw new Error('Essa playlist não tem músicas com prévia disponível.');
       return listas[id];
     }
-    return A.musicas.filter((m) => A.tem(m, cfg.cats) && (!cfg.decs.length || cfg.decs.includes(A.decada(m.ep))));
+    return A.musicas.filter((m) => A.tem(m, cfg.cats) && (!cfg.decs.length || cfg.decs.includes(A.decada(m.ep))) && A.nivel(m, cfg.dif));
   }
-  const acabou = () => Object.assign(new Error('Acabaram as músicas novas dessas escolhas nesta sala. Escolha outros estilos ou épocas.'), { fim: true });
+  const acabou = () => Object.assign(new Error('Acabaram as músicas novas dessas escolhas nesta sala. Escolha outros estilos, épocas ou outra dificuldade.'), { fim: true });
   async function sorteia(cfg, nova) {
     if (sessao.cod !== cod) sessao = { cod, t: [], f: [], art: {} }; if (nova) sessao.art = {};
     const todas = await candidatas(cfg), filme = cfg.alvo === 'filme'; if (!todas.length) return null;
@@ -175,7 +175,7 @@
     $('tela').dataset.fase = f; $('canto').hidden = !g.qr; $('abrir').hidden = true; $('lobby').hidden = f !== 'lobby'; $('fim').hidden = f !== 'fim'; $('jogo').hidden = f === 'lobby' || f === 'fim';
     if (f === 'lobby') {
       const que = c.alvo === 'filme' ? '' : c.playlist ? 'playlist ' + c.playlist.nome : [c.cats.length > 6 ? c.cats.length + ' estilos' : c.cats.map((k) => A.cats[k]).join(', ') || 'todos os estilos', c.decs.map((k) => A.decadas[k]).join(', ')].filter(Boolean).join(' · ');
-      $('resumo').innerHTML = g.jog.length ? `<b>${c.estilo === 'botao' ? 'Botão' : 'Leilão de tempo'}</b> · ${esc(window.ALVOS[c.alvo])} · ${eq ? 'duas equipes' : 'cada um por si'} · ${c.rodadas} ${c.rodadas === 1 ? 'rodada' : 'rodadas'}<br>${esc(que)}${g.aviso ? '<br><b>' + esc(g.aviso) + '</b>' : ''}` : 'O primeiro a entrar é o administrador e escolhe como vai ser a partida.';
+      $('resumo').innerHTML = g.jog.length ? `<b>${c.estilo === 'botao' ? 'Botão' : 'Leilão de tempo'}</b> · ${esc(window.ALVOS[c.alvo])} · ${eq ? 'duas equipes' : 'cada um por si'} · ${c.rodadas} ${c.rodadas === 1 ? 'rodada' : 'rodadas'}${c.dif && c.dif !== 'todas' && !(c.playlist && c.alvo !== 'filme') ? ' · ' + A.dificuldades[c.dif].toLowerCase() : ''}<br>${esc(que)}${g.aviso ? '<br><b>' + esc(g.aviso) + '</b>' : ''}` : 'O primeiro a entrar é o administrador e escolhe como vai ser a partida.';
       const bl = (l) => l.map((j) => pes(j) + (j.uid === g.adm ? ' · administrador' : '') + '</span>').join('');
       $('gente').innerHTML = eq && g.jog.some((j) => j.eq !== null) ? [0, 1].map((e) => `<div class="lado">${LADO[e]}</div>` + bl(g.jog.filter((j) => j.eq === e))).join('') + bl(g.jog.filter((j) => j.eq === null)) : bl(g.jog);
       return;

@@ -160,8 +160,8 @@
   const op = (k, val, rot, sub) => `<button type="button" data-c="${k}" data-v="${val}" aria-pressed="${v.cfg[k] === val}">${rot}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const chip = (k, val, rot) => `<button type="button" data-m="${k}" data-v="${val}" aria-pressed="${v.cfg[k].includes(val)}">${rot}</button>`;
   function quantas() {                                 // quanta música há com o que foi marcado
-    const c = v.cfg, l = A.musicas.filter((m) => A.tem(m, c.cats) && (!c.decs.length || c.decs.includes(A.decada(m.ep)))), ar = new Set(l.map((m) => m.a)).size;
-    const t = !l.length ? 'Nenhuma música com essas escolhas. Marque mais um estilo ou época.' : l.length < c.rodadas ? `Só ${l.length} ${l.length === 1 ? 'música' : 'músicas'} para ${c.rodadas} rodadas. Marque mais um estilo ou época.` : `${l.length} músicas de ${ar} artistas.` + (ar < c.rodadas ? ' Com tantas rodadas, alguns artistas vão se repetir.' : '');
+    const c = v.cfg, l = A.musicas.filter((m) => A.tem(m, c.cats) && (!c.decs.length || c.decs.includes(A.decada(m.ep))) && A.nivel(m, c.dif)), ar = new Set(l.map((m) => m.a)).size;
+    const t = !l.length ? 'Nenhuma música com essas escolhas. Marque mais um estilo ou época, ou mude a dificuldade.' : l.length < c.rodadas ? `Só ${l.length} ${l.length === 1 ? 'música' : 'músicas'} para ${c.rodadas} rodadas. Marque mais um estilo ou época, ou mude a dificuldade.` : `${l.length} músicas de ${ar} artistas.` + (ar < c.rodadas ? ' Com tantas rodadas, alguns artistas vão se repetir.' : '');
     return `<p class="quantas" role="status">${t}</p>`;
   }
   function telaLobby() {
@@ -177,6 +177,7 @@
       ${c.alvo === 'filme' ? '' : c.playlist ? `<div><span class="rot">Músicas</span><p>Playlist “${esc(c.playlist.nome)}”</p><div class="ops"><button type="button" data-x="semPl">Voltar para as categorias</button></div></div>`
         : `<div><span class="rot">Categorias</span><p>Sem marcar nada, entram todas.</p>${Object.keys(A.grupos).map((g) => `<div class="grupo"><b>${g}</b>${A.grupos[g].length > 1 ? `<button type="button" class="lin" data-g="${g}">${A.grupos[g].every((k) => c.cats.includes(k)) ? 'Desmarcar todas' : 'Marcar todas'}</button>` : ''}</div><div class="ops">${A.grupos[g].map((k) => chip('cats', k, A.cats[k])).join('')}</div>`).join('')}<div class="grupo"><b>Época</b></div><div class="ops">${Object.keys(A.decadas).map((k) => chip('decs', k, A.decadas[k])).join('')}</div>${quantas()}</div>
         <div><label for="pl">Ou use uma playlist do Deezer</label><input id="pl" type="text" autocomplete="off" placeholder="Cole o link ou busque pelo nome"><div class="ops"><button type="button" data-x="busca">Procurar playlist</button></div><div id="plr"></div></div>`}
+      ${c.playlist && c.alvo !== 'filme' ? '' : `<div><span class="rot">Dificuldade</span><p>Pela fama de cada ${c.alvo === 'filme' ? 'filme' : 'música'}, de qualquer época.</p><div class="ops">${Object.keys(A.dificuldades).map((k) => op('dif', k, A.dificuldades[k])).join('')}</div></div>`}
       <div><span class="rot">Rodadas</span><div class="num"><button type="button" data-r1="-1" aria-label="Menos uma rodada">−</button><output>${c.rodadas}</output><button type="button" data-r1="1" aria-label="Mais uma rodada">+</button></div></div>
       <div><span class="rot">Tempo para responder</span><div class="ops">${[10, 15, 20, 30].map((n) => op('tempo', n, n + ' s')).join('')}</div></div>
       <div><span class="rot">Dicas</span><div class="ops">${op('dicas', true, 'Com dicas')}${op('dicas', false, 'Sem dicas')}</div></div>

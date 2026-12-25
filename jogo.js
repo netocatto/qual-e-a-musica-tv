@@ -12,7 +12,7 @@
   class Jogo {
     constructor(d) {
       this.d = d; this.x = d.acel || 1; this.fase = 'lobby'; this.jog = []; this.adm = null;
-      this.cfg = { formato: 'ind', estilo: 'botao', alvo: 'musica', cats: [], decs: [], playlist: null, rodadas: 10, tempo: 15, dicas: true };
+      this.cfg = { formato: 'ind', estilo: 'botao', alvo: 'musica', cats: [], decs: [], playlist: null, rodadas: 10, tempo: 15, dicas: true, dif: 'todas' };
       this.rod = 0; this.eqPts = [0, 0]; this.rep = [0, 0]; this.chat = []; this.k = 0; this.zera();
     }
     zera() { this.m = null; this.vez = null; this.atual = null; this.bloq = null; this.execs = 0; this.erros = 0; this.dicas = 0; this.min = 1; this.seg = null; this.fila = []; this.res = null; this.chat = []; this.votos = []; this.pulada = false; }
@@ -80,7 +80,7 @@
       if (this.fase !== 'lobby' || !c) return;
       const g = this.cfg, um = (k, ops) => { if (ops.includes(c[k])) g[k] = c[k]; };
       const antes = g.formato;
-      um('formato', ['ind', 'eq']); um('estilo', ['botao', 'leilao']); um('alvo', Object.keys(ALVOS)); um('tempo', [10, 15, 20, 30]);
+      um('formato', ['ind', 'eq']); um('estilo', ['botao', 'leilao']); um('alvo', Object.keys(ALVOS)); um('tempo', [10, 15, 20, 30]); um('dif', ['todas', 'facil', 'medio', 'dificil']);
       if (typeof c.dicas === 'boolean') g.dicas = c.dicas;
       if (Number.isFinite(+c.rodadas) && c.rodadas) g.rodadas = Math.max(1, Math.min(50, Math.round(+c.rodadas)));
       const A = G.ACERVO;
@@ -240,7 +240,7 @@
     }
     guarda() { return { cfg: this.cfg, jog: this.jog.map((j) => Object.assign({}, j, { on: false })), adm: this.adm, rod: this.rod - (this.pulada ? 1 : 0), eqPts: this.eqPts, rep: this.rep, fase: this.fase }; }
     retoma(s) {
-      this.cfg = s.cfg; this.cfg.cats = this.cfg.cats.filter((k) => G.ACERVO.cats[k]); this.jog = s.jog; this.adm = s.adm; this.eqPts = s.eqPts; this.rep = s.rep;
+      this.cfg = s.cfg; if (!this.cfg.dif) this.cfg.dif = 'todas'; this.cfg.cats = this.cfg.cats.filter((k) => G.ACERVO.cats[k]); this.jog = s.jog; this.adm = s.adm; this.eqPts = s.eqPts; this.rep = s.rep;
       if (s.fase === 'lobby') return;
       if (s.fase === 'fim') { this.rod = s.rod; this.fase = 'fim'; return; }
       this.rod = s.fase === 'revelada' ? s.rod : s.rod - 1; this.fase = 'preparando';
