@@ -8,7 +8,7 @@ const s = fs.readFileSync(process.argv[2], 'utf8').trim().replace(/^N=/, ''), ni
 for (const c of s) { const v = ALF.indexOf(c); if (v < 0) throw new Error('letra estranha: ' + c); niv.push(v >> 4, (v >> 2) & 3, v & 3); }
 if (Math.ceil(l.length / 3) !== s.length) throw new Error(`tamanhos diferentes: ${s.length * 3} níveis, ${l.length} itens`);
 const grupos = { facil: [], medio: [], dificil: [] }, nomes = [null, 'facil', 'medio', 'dificil'];
-l.forEach((m, i) => { if (niv[i]) grupos[nomes[niv[i]]].push((m.f ? m.f + '|' : '') + m.t + '|' + m.a); });
+l.forEach((m, i) => { grupos[nomes[niv[i] || 2]].push((m.f ? m.f + '|' : '') + m.t + '|' + m.a); });
 fs.writeFileSync('popular.js', `// Fácil, médio e difícil de cada item, pela fama dentro do seu estilo, de qualquer época (medida com ranks.html: ouvintes no Deezer,
 // regravações, fãs do artista e artigos da música e do artista na Wikipédia).
 // Itens que não estão aqui (incluídos depois) entram em todas as dificuldades.
